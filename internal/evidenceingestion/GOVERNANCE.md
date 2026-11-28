@@ -308,6 +308,17 @@ collation. `lexical_candidates_truncated` counts route-selected
 claims whose own vocabulary exceeded 256 terms (v1 counted every scanned claim).
 The SQL route compares uncapped claim text, so such a claim can be selected and
 still fail the capped matcher, exactly as it did under v1. RLS/inaccessible query failure is an error rather than an empty result.
+
+`pending_suggestions` separately lists other pending statement proposals from
+successful source extraction (the source-statement test of migration 51),
+excluding the input occurrence. Lexical overlap and same external object each
+select at most `scan_limit` proposals, by the same SQL term split and ordering;
+there is no slot or relation route, because pending proposals have neither. The
+same matcher and ranking apply, at most `limit` are returned, and
+`pending_coverage` reports selected, matched and returned counts and
+truncation. These are unreviewed candidates, not evidence. Rejected,
+audit-only, admitted and repository proposals are not listed, and a decision on
+the input proposal decides none of them.
 No suggestions is never proof of no conflict. Suggestions do not create any
 proposal, relation, admission, withdrawal, source assessment or supersession;
 an independent exact human review remains necessary for every relation decision.

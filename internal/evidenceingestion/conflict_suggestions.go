@@ -67,14 +67,44 @@ type ConflictSuggestionCoverage struct {
 	SlotSelected               int    `json:"slot_selected"`
 	SlotTruncated              bool   `json:"slot_truncated"`
 }
+
+// PendingConflictSuggestion is another unreviewed source statement proposal.
+// It is review context only, never evidence.
+type PendingConflictSuggestion struct {
+	ProposalOccurrenceID string            `json:"proposal_occurrence_id"`
+	Statement            string            `json:"statement"`
+	SourceSnapshotID     string            `json:"source_snapshot_id"`
+	SourceIdentity       map[string]string `json:"source_identity"`
+	Matches              []ConflictMatch   `json:"matches"`
+}
+
+// PendingConflictCoverage reports the pending search separately from the
+// admitted-claim coverage.
+type PendingConflictCoverage struct {
+	ScanLimit                  int    `json:"scan_limit"`
+	SelectionMethod            string `json:"selection_method"`
+	ScannedProposals           int    `json:"scanned_proposals"`
+	ScanTruncated              bool   `json:"scan_truncated"`
+	LexicalSelected            int    `json:"lexical_selected"`
+	LexicalTruncated           bool   `json:"lexical_truncated"`
+	ObjectSelected             int    `json:"object_selected"`
+	ObjectTruncated            bool   `json:"object_truncated"`
+	MatchedProposals           int    `json:"matched_proposals"`
+	ReturnedProposals          int    `json:"returned_proposals"`
+	ResultsTruncated           bool   `json:"results_truncated"`
+	LexicalCandidatesTruncated int    `json:"lexical_candidates_truncated"`
+}
+
 type ConflictSuggestionResult struct {
-	Contract           string                     `json:"contract"`
-	StoreID            string                     `json:"store_id"`
-	GovernanceRevision int64                      `json:"governance_revision"`
-	Proposal           ProposalQueryResult        `json:"proposal"`
-	Suggestions        []ConflictSuggestion       `json:"suggestions"`
-	Coverage           ConflictSuggestionCoverage `json:"coverage"`
-	Limitations        []string                   `json:"limitations"`
+	Contract           string                      `json:"contract"`
+	StoreID            string                      `json:"store_id"`
+	GovernanceRevision int64                       `json:"governance_revision"`
+	Proposal           ProposalQueryResult         `json:"proposal"`
+	Suggestions        []ConflictSuggestion        `json:"suggestions"`
+	Coverage           ConflictSuggestionCoverage  `json:"coverage"`
+	PendingSuggestions []PendingConflictSuggestion `json:"pending_suggestions"`
+	PendingCoverage    PendingConflictCoverage     `json:"pending_coverage"`
+	Limitations        []string                    `json:"limitations"`
 }
 
 // SuggestIntakeConflicts searches one bounded, read-only repeatable-read cut.
@@ -130,7 +160,7 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 		if p.ProposalKind != ProposalKindStatement || p.ExtractionAttemptStatus != attemptStatusSucceeded {
 			return newDomainError(ErrorInvalidInput, "successful grounded statement proposal required")
 		}
-		out = ConflictSuggestionResult{Contract: ConflictSuggestionsV2, Proposal: p, Suggestions: []ConflictSuggestion{}, Coverage: ConflictSuggestionCoverage{ScanLimit: req.ScanLimit, SlotBasis: "unavailable"}, Limitations: []string{"Suggestions are candidates for independent human review, not contradiction verdicts or current-use clearance. Lexical overlap does not prove incompatibility. No suggestions is not proof of no conflict.", "Only admitted source_claim and derived_claim nodes are searched. Candidates are selected per route (lexical overlap, same external object, same declared slot, direct relation); each of the first three routes keeps at most scan_limit claims and reports truncation, and lexical selection keeps the claims sharing the most terms. Repositories, unadmitted proposals, inaccessible data and external/provider revisions are not searched. Query failure is an error, never an empty successful result.", "Object matching requires four exact non-placeholder external identity fields. Slot matching uses recorded lineage membership or an explicitly caller-declared six-field hint; the hint does not bind a pending claim to that slot. Relations are actual direct edges of this proposal's admitted node only; pending proposals have no relation anchor. No component-to-clique inference.", "Lexical matching uses at most 256 distinct lowercase words/Han bigrams per statement and requires two shared terms. lexical_candidates_truncated counts selected candidates whose vocabulary exceeded that cap. Ordering prioritizes direct relation, slot, object and overlap; it is not truth confidence. This tool creates no proposal, decision, edge, withdrawal or supersession."}}
+		out = ConflictSuggestionResult{Contract: ConflictSuggestionsV2, Proposal: p, Suggestions: []ConflictSuggestion{}, Coverage: ConflictSuggestionCoverage{ScanLimit: req.ScanLimit, SlotBasis: "unavailable"}, PendingSuggestions: []PendingConflictSuggestion{}, PendingCoverage: PendingConflictCoverage{ScanLimit: req.ScanLimit}, Limitations: []string{"Suggestions are candidates for independent human review, not contradiction verdicts or current-use clearance. Lexical overlap does not prove incompatibility. No suggestions is not proof of no conflict.", "suggestions and coverage cover admitted source_claim and derived_claim nodes only. Candidates are selected per route (lexical overlap, same external object, same declared slot, direct relation); each of the first three routes keeps at most scan_limit claims and reports truncation, and lexical selection keeps the claims sharing the most terms. Repositories, inaccessible data and external/provider revisions are not searched. Query failure is an error, never an empty successful result.", "pending_suggestions lists other pending statement proposals from successful source extraction: unreviewed candidates, not evidence. They are selected by lexical overlap and same external object only (no slot or relation), each route keeping at most scan_limit proposals, and at most limit are returned; pending_coverage reports their counts and truncation. Rejected, audit-only, admitted and repository proposals are not in this list. A decision on this proposal decides none of them.", "Object matching requires four exact non-placeholder external identity fields. Slot matching uses recorded lineage membership or an explicitly caller-declared six-field hint; the hint does not bind a pending claim to that slot. Relations are actual direct edges of this proposal's admitted node only; pending proposals have no relation anchor. No component-to-clique inference.", "Lexical matching uses at most 256 distinct lowercase words/Han bigrams per statement and requires two shared terms. lexical_candidates_truncated counts selected candidates whose vocabulary exceeded that cap. Ordering prioritizes direct relation, slot, object and overlap; it is not truth confidence. This tool creates no proposal, decision, edge, withdrawal or supersession."}}
 		if err = tx.queryRow(ctx, `SELECT store_id,revision FROM evidence_governance_head WHERE singleton`).Scan(&out.StoreID, &out.GovernanceRevision); err != nil {
 			return err
 		}
@@ -265,7 +295,8 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 			out.Suggestions = out.Suggestions[:req.Limit]
 		}
 		out.Coverage.ReturnedClaims = len(out.Suggestions)
-		return nil
+		out.PendingSuggestions, err = loadPendingConflictSuggestions(ctx, tx, p.ProposalOccurrenceID, terms, obj, objectOK, req, &out.PendingCoverage)
+		return err
 	}()
 	return out, err
 }
@@ -339,7 +370,7 @@ type conflictRouteInput struct {
 // adjacent pairs, other words of two or more characters. It counts distinct terms shared
 // with the caller's terms. Claim terms are not capped here, so the shared count
 // is never below the Go matcher's, which applies the 256-term cap afterwards.
-const conflictLexicalRouteSQL = `SELECT n.canonical_node_id
+var conflictLexicalRouteSQL = `SELECT n.canonical_node_id
  FROM canonical_graph_nodes n
  CROSS JOIN LATERAL (
 	SELECT count(DISTINCT c.term)::integer AS shared
@@ -350,16 +381,20 @@ const conflictLexicalRouteSQL = `SELECT n.canonical_node_id
  ORDER BY lexical.shared DESC, n.canonical_node_id
  LIMIT $4`
 
-// conflictClaimTermsSQL yields the terms of n.payload->>'claim'; $3 is the Han
+// conflictTermsSQL yields the terms of the text expression; $3 is the Han
 // class, $5 the word separator pattern, and $6/$7 the case mapping from
 // conflictCaseMapping, so folding does not depend on the database collation.
-const conflictClaimTermsSQL = `SELECT t.term
-	FROM regexp_split_to_table(translate(coalesce(n.payload->>'claim',''), $6, $7), $5) AS w(word)
+func conflictTermsSQL(text string) string {
+	return `SELECT t.term
+	FROM regexp_split_to_table(translate(coalesce(` + text + `,''), $6, $7), $5) AS w(word)
 	CROSS JOIN LATERAL (
 		SELECT substr(w.word, i, 2) FROM generate_series(1, char_length(w.word)-1) AS i WHERE w.word ~ $3
 		UNION ALL
 		SELECT w.word WHERE w.word !~ $3 AND char_length(w.word) >= 2
 	) AS t(term)`
+}
+
+var conflictClaimTermsSQL = conflictTermsSQL(`n.payload->>'claim'`)
 
 const conflictObjectRouteSQL = `SELECT n.canonical_node_id
  FROM canonical_graph_nodes n JOIN proposal_occurrences p ON p.proposal_occurrence_id=n.origin_proposal_occurrence_id
@@ -382,27 +417,11 @@ func selectConflictCandidateIDs(ctx context.Context, tx sqlTx, in conflictRouteI
 	coverage.SelectionMethod = ConflictSelectionRoutedV1
 	selected := map[string]bool{}
 	route := func(query string, args ...any) (int, bool, error) {
-		ids, err := queryConflictRouteIDs(ctx, tx, query, args...)
-		if err != nil {
-			return 0, false, err
-		}
-		truncated := len(ids) > in.limit
-		if truncated {
-			ids = ids[:in.limit]
-		}
-		for _, id := range ids {
-			selected[id] = true
-		}
-		return len(ids), truncated, nil
+		return selectConflictRoute(ctx, tx, in.limit, selected, query, args...)
 	}
 	var err error
 	if len(in.terms) >= 2 {
-		terms := make([]string, 0, len(in.terms))
-		for term := range in.terms {
-			terms = append(terms, term)
-		}
-		slices.Sort(terms)
-		from, to := conflictCaseMapping(in.terms)
+		terms, from, to := conflictLexicalArgs(in.terms)
 		coverage.LexicalSelected, coverage.LexicalTruncated, err = route(conflictLexicalRouteSQL, in.anchor, terms, multisurfaceHanPattern(), in.limit+1, conflictWordSeparatorPattern(), from, to)
 		if err != nil {
 			return nil, err
@@ -442,6 +461,35 @@ func selectConflictCandidateIDs(ctx context.Context, tx sqlTx, in conflictRouteI
 	}
 	slices.Sort(ids)
 	return ids, nil
+}
+
+// selectConflictRoute adds at most limit IDs of one route to selected; the
+// query asks for limit+1 rows so truncation is observable.
+func selectConflictRoute(ctx context.Context, tx sqlTx, limit int, selected map[string]bool, query string, args ...any) (int, bool, error) {
+	ids, err := queryConflictRouteIDs(ctx, tx, query, args...)
+	if err != nil {
+		return 0, false, err
+	}
+	truncated := len(ids) > limit
+	if truncated {
+		ids = ids[:limit]
+	}
+	for _, id := range ids {
+		selected[id] = true
+	}
+	return len(ids), truncated, nil
+}
+
+// conflictLexicalArgs returns the sorted query terms and the translate()
+// case mapping for the lexical route.
+func conflictLexicalArgs(terms map[string]bool) ([]string, string, string) {
+	sorted := make([]string, 0, len(terms))
+	for term := range terms {
+		sorted = append(sorted, term)
+	}
+	slices.Sort(sorted)
+	from, to := conflictCaseMapping(terms)
+	return sorted, from, to
 }
 
 func queryConflictRouteIDs(ctx context.Context, tx sqlTx, query string, args ...any) ([]string, error) {

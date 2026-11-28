@@ -302,3 +302,89 @@ func TestIntegrationConflictLexicalTermCap(t *testing.T) {
 		t.Fatalf("term-cap coverage: %+v", c)
 	}
 }
+
+// Two pending proposals reviewed from one batch must see each other. Pending
+// candidates stay out of admitted suggestions, and decided proposals stay out
+// of pending_suggestions.
+func TestIntegrationConflictPendingSuggestions(t *testing.T) {
+	ctx, pool := integrationPoolWithMigrations(t)
+	ingest := func(id, statement string) string {
+		t.Helper()
+		result, err := IngestManualText(ctx, pool, ManualTextInput{SourceID: id, SourceVersion: "1", Raw: []byte(statement), RequestID: id},
+			FrozenExtractorOutput{Proposals: []ExtractorProposalOutput{{ProposalLocalID: "claim", StatementText: statement, EvidenceRefs: []string{"span:S1"}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.ProposalOccurrenceID
+	}
+	admitted := admitConflictTestClaim(t, ctx, pool, "admitted", "Refunds must be completed within 30 days.")
+	other := ingest("pending-other", "Refunds must not be completed within 30 days.")
+	weaker := ingest("pending-weaker", "Refunds must be issued.")
+	paid := ingest("pending-paid-9", "Refunds must be paid.")
+	// Occurrence IDs are hashes; the best match must sit between the others so
+	// that ID order in either direction cannot pass the truncation check.
+	if other == min(other, weaker, paid) || other == max(other, weaker, paid) {
+		t.Fatal("fixture no longer separates shared-term order from ID order")
+	}
+	rejected := ingest("rejected", "Refunds must be completed within 7 days.")
+	if _, err := RecordPendingProposalDisposition(ctx, pool, ProposalDispositionInput{ProposalOccurrenceID: rejected, Outcome: "rejected", DecisionBy: "integration-test", DecisionReason: "fixture"}); err != nil {
+		t.Fatal(err)
+	}
+	ingest("pending-unrelated", "Zebra quantum.")
+	probe := ingest("probe", "Refunds must be completed within 14 days.")
+
+	reader := externalRecordRolePool(t, ctx, pool, dbrole.ProfileIntake)
+	result, err := SuggestIntakeConflicts(ctx, reader, ConflictSuggestionRequest{ProposalOccurrenceID: probe})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := suggestionIDs(result); !slices.Equal(got, []string{admitted}) {
+		t.Fatalf("admitted suggestions %v", got)
+	}
+	got := []string{}
+	for _, s := range result.PendingSuggestions {
+		got = append(got, s.ProposalOccurrenceID)
+		if s.SourceSnapshotID == "" || len(s.Matches) != 1 || s.Matches[0].Kind != "lexical_overlap" {
+			t.Fatalf("pending candidate %+v", s)
+		}
+	}
+	if want := []string{other, min(weaker, paid), max(weaker, paid)}; !slices.Equal(got, want) {
+		t.Fatalf("pending suggestions %v, want %v", got, want)
+	}
+	pc := result.PendingCoverage
+	if pc.SelectionMethod != ConflictSelectionRoutedV1 || pc.ScanLimit != 1000 || pc.LexicalSelected != 3 || pc.ScannedProposals != 3 || pc.MatchedProposals != 3 || pc.ReturnedProposals != 3 || pc.ScanTruncated || pc.ResultsTruncated || pc.ObjectSelected != 0 {
+		t.Fatalf("pending coverage %+v", pc)
+	}
+
+	result, err = SuggestIntakeConflicts(ctx, reader, ConflictSuggestionRequest{ProposalOccurrenceID: probe, ScanLimit: 1, Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc = result.PendingCoverage
+	if len(result.PendingSuggestions) != 1 || result.PendingSuggestions[0].ProposalOccurrenceID != other || pc.LexicalSelected != 1 || !pc.LexicalTruncated || !pc.ScanTruncated || pc.MatchedProposals != 1 || pc.ResultsTruncated {
+		t.Fatalf("pending scan truncation %+v %+v", result.PendingSuggestions, pc)
+	}
+	result, err = SuggestIntakeConflicts(ctx, reader, ConflictSuggestionRequest{ProposalOccurrenceID: probe, Limit: 1})
+	if err != nil || len(result.PendingSuggestions) != 1 || !result.PendingCoverage.ResultsTruncated || result.PendingCoverage.MatchedProposals != 3 {
+		t.Fatalf("pending return truncation %v %+v", err, result.PendingCoverage)
+	}
+}
+
+// Pending proposals from the same external object match without shared terms.
+func TestIntegrationConflictPendingSameObject(t *testing.T) {
+	ctx, pool := integrationPoolWithMigrations(t)
+	first := createSupersessionExternalProposal(t, ctx, pool, "pending-object-a", "r1", "Policy value is v1.")
+	second := createSupersessionExternalProposal(t, ctx, pool, "pending-object-b", "r2", "Zebra quantum.")
+	result, err := SuggestIntakeConflicts(ctx, pool, ConflictSuggestionRequest{ProposalOccurrenceID: second.ProposalOccurrenceID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc := result.PendingCoverage
+	if len(result.Suggestions) != 0 || len(result.PendingSuggestions) != 1 || pc.ObjectSelected != 1 || pc.LexicalSelected != 0 {
+		t.Fatalf("pending object route %+v %+v", result.PendingSuggestions, pc)
+	}
+	c := result.PendingSuggestions[0]
+	if c.ProposalOccurrenceID != first.ProposalOccurrenceID || len(c.Matches) != 1 || c.Matches[0].Kind != "same_external_object" {
+		t.Fatalf("pending object candidate %+v", c)
+	}
+}

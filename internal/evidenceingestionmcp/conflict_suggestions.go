@@ -9,7 +9,7 @@ import (
 )
 
 const ToolSuggestIntakeConflicts = "suggest_intake_conflicts"
-const SuggestIntakeConflictsDescription = "Read bounded conflict candidates for one persisted grounded statement proposal, from exact external object/declared slot identity, actual direct contradiction/supersession edges and lexical overlap. Returns candidate claim/source coordinates, matching basis, scan and return limits, truncation and snapshot identity. Optional basis is a caller-declared retrieval hint, never a binding or admission. No suggestions does not prove no conflict; overlap is not a contradiction verdict. Read-only: never admit, withdraw, supersede or choose truth."
+const SuggestIntakeConflictsDescription = "Read bounded conflict candidates for one persisted grounded statement proposal, from exact external object/declared slot identity, actual direct contradiction/supersession edges and lexical overlap. Returns candidate claim/source coordinates, matching basis, scan and return limits, truncation and snapshot identity. Optional basis is a caller-declared retrieval hint, never a binding or admission. pending_suggestions separately lists other pending source statement proposals by lexical overlap and same object; they are unreviewed review context, not evidence, and limit/scan_limit apply to each list. No suggestions does not prove no conflict; overlap is not a contradiction verdict. Read-only: never admit, withdraw, supersede or choose truth."
 
 type conflictSuggestionCore interface {
 	SuggestIntakeConflicts(context.Context, evidenceingestion.ConflictSuggestionRequest) (evidenceingestion.ConflictSuggestionResult, error)

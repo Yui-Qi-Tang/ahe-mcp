@@ -64,6 +64,12 @@ and what a consumer has to do.
   `lexical_candidates_truncated` counts only route-selected claims. Input
   schemas and `scan_limit` bounds are unchanged; nothing is persisted with the
   old labels. Consumers that compare the contract strings must accept `v2`.
+  Both v2 responses also add `pending_suggestions` and `pending_coverage`
+  (other pending source statement proposals, selected by lexical overlap and
+  same object, not evidence), and each review target adds
+  `pending_byte_budget_omitted`. The review advisory now removes pending
+  candidates before admitted ones when it exceeds 128 KiB. Consumers that
+  reject unknown fields must accept them.
 - Migration 63 (schema 63): the English query stages (deterministic recovery
   morphology and relaxation, the experimental Han baseline and multisurface
   English lexemes) use `ahe_english_all_words`, English stemming that keeps
