@@ -34,7 +34,7 @@ func recoverEmptyHanEvidenceQuery(
 ) ([]ProposalSearchResult, EvidenceQueryExecution, error) {
 	execution.QueryMode = EvidenceQueryModeExperimentalHanRecoveryV1
 	execution.PlanVersion = EvidenceQueryPlanExperimentalHanRecoveryV1
-	execution.NormalizerVersion = EvidenceQueryNormalizerExperimentalHanV1
+	execution.NormalizerVersion = EvidenceQueryNormalizerExperimentalHanV2
 	if len(matches) > 0 {
 		execution.FallbackStatus = "baseline_hit_preserved"
 		return matches, execution, nil

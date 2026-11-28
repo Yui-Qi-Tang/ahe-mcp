@@ -655,6 +655,14 @@ grounded brief; their defaults are not interchangeable.
 | `practical_multisurface_lexical_v1` | Explicit practical query mode; conditional zero-hit expansion and restrictions on auxiliary Han terms |
 
 A `simple` match does not stop recovery-v2 early; English morphology still runs.
+The English stages (morphology, relaxation and multisurface English lexemes) use
+`ahe_english_all_words` (migration 63): English stemming without PostgreSQL's stop
+words, so claim-shaping words such as `not`, `only`, `before`, `after` and `should`
+must match. Every query word therefore counts; a statement missing one, even
+`the`, is no longer a morphology match and can return only as a related candidate.
+The normalizer labels are `postgresql-simple-english-all-words-v1`,
+`postgresql-simple-english-all-words-han-literal-v1` and
+`unicode-han-bigram-postgresql-english-all-words-v1`.
 Literal Han fallback and multisurface bigrams are different algorithms. Neither is a
 general Chinese word segmenter, translator or semantic inference engine.
 

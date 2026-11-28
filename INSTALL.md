@@ -418,7 +418,7 @@ before choosing a flow. Provisioning a reviewer does not supply a valid
 replacement or a human decision, and successful replacement does not guarantee
 closure or current-use eligibility.
 
-The separately provisioned `supersession-reviewer` requires schema 62 / policy v12.
+The separately provisioned `supersession-reviewer` requires schema 63 / policy v12.
 Use the same protected launcher configuration as other reviewer profiles with
 its own fixed principal, bounded LOGIN and NOLOGIN group. Run
 `AHE_RUNTIME_PROFILE=supersession-reviewer ./bin/ahe-runtime-admin provision`
@@ -741,11 +741,13 @@ existing contracts.
 
 ## Upgrade
 
-This build requires schema **62** and database role policy **v12**. Updating a
+This build requires schema **63** and database role policy **v12**. Updating a
 schema-49 installation is **not** a binary-only replacement: migrations 50–53 add
 Core record and consistency-history tables. From schema 49, all profiles need
 SELECT on eleven new tables; from schema 52, five new diagnostic tables. Refresh
-the authorized core-records writer grants as well.
+the authorized core-records writer grants as well. Migration 63 adds only the
+`ahe_english_all_words` text search configuration and its statement index; it
+needs no server file and no grant change.
 
 For a separately authorized upgrade, protect a backup, stop serving processes,
 record old/new commits, apply the product's `ahe-migrate`, and refresh the same
@@ -871,7 +873,7 @@ embedded migration names and checksums.
 
 ## Independent contradiction reviewer
 
-The separately provisioned `contradiction-reviewer` requires schema 62 / policy
+The separately provisioned `contradiction-reviewer` requires schema 63 / policy
 v12. Its exact tools are `get_contradiction_review` and
 `apply_reviewed_contradiction`. Provision a dedicated role/LOGIN and protected
 launcher configuration with this profile using the same runtime-admin procedure

@@ -45,7 +45,7 @@ func TestNewEvidenceQueryExecutionPreservesExactBoundary(t *testing.T) {
 	}
 	got := newEvidenceQueryExecution("refund timing", EvidenceQueryModeDeterministicLexicalRecovery, filters)
 	if got.PlanVersion != EvidenceQueryPlanRecoveryV2 ||
-		got.NormalizerVersion != EvidenceQueryNormalizerRecoveryV1 ||
+		got.NormalizerVersion != EvidenceQueryNormalizerRecoveryV2 ||
 		got.SearchSurface != EvidenceQuerySearchSurfaceProposalStatement {
 		t.Fatalf("query versions/surface = %+v", got)
 	}

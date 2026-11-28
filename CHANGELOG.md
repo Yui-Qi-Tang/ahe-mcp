@@ -2,7 +2,7 @@
 
 ## Unreleased — current baseline
 
-The current development build requires schema **62** and role policy **v12**.
+The current development build requires schema **63** and role policy **v12**.
 This summary covers implemented changes since the dated entries below; it is
 not a release announcement.
 
@@ -64,6 +64,22 @@ and what a consumer has to do.
   `lexical_candidates_truncated` counts only route-selected claims. Input
   schemas and `scan_limit` bounds are unchanged; nothing is persisted with the
   old labels. Consumers that compare the contract strings must accept `v2`.
+- Migration 63 (schema 63): the English query stages (deterministic recovery
+  morphology and relaxation, the experimental Han baseline and multisurface
+  English lexemes) use `ahe_english_all_words`, English stemming that keeps
+  PostgreSQL's stop words, instead of `english`. Before, `not`, `no`, `only`,
+  `before`, `after`, `should`, `can`, `all` and similar words were dropped, so
+  "refunds must not be completed" matched "refunds must be completed". Now
+  every query word must match for a morphology hit; a statement missing one,
+  including `the` or `for`, falls back to a related candidate. Normalizer labels
+  change from `postgresql-simple-english-v1`,
+  `postgresql-simple-english-han-literal-v1` and
+  `unicode-han-bigram-postgresql-english-v1` to the matching `-all-words-`
+  labels, and attempts report `text_search_configuration:
+  ahe_english_all_words` instead of `english`. Query plan labels are unchanged
+  because the stage logic is unchanged. `get_query_contract` now reports
+  `expected_migration` 000063, so pinned contract bytes change. No grant or
+  server file is needed.
 - `suggest_intake_conflicts` defaults `scan_limit` to 1000 (was 250), the same
   bound the bundled review advisory uses. Since `c1b455a` the lexical route scans
   every claim regardless of `scan_limit`, which only bounds how many claims each

@@ -50,7 +50,7 @@ const multisurfaceSimpleSQL = `
 const multisurfaceEnglishSQL = `
 		SELECT
 			po.proposal_occurrence_id,
-			ts_rank_cd(to_tsvector('english', po.statement_text), plainto_tsquery('english', $1))::double precision
+			ts_rank_cd(to_tsvector('ahe_english_all_words', po.statement_text), plainto_tsquery('ahe_english_all_words', $1))::double precision
 		FROM proposal_occurrences po
 		JOIN extraction_attempts ea ON ea.extraction_attempt_id = po.extraction_attempt_id
 		JOIN extraction_runs er ON er.extraction_run_id = ea.extraction_run_id
@@ -61,7 +61,7 @@ const multisurfaceEnglishSQL = `
 			ON rsh.repo_id = rsg.repo_id
 			AND rsh.extractor_name = rsg.extractor_name
 			AND rsh.active_generation_id = rsg.source_generation_id
-		WHERE to_tsvector('english', po.statement_text) @@ plainto_tsquery('english', $1)
+		WHERE to_tsvector('ahe_english_all_words', po.statement_text) @@ plainto_tsquery('ahe_english_all_words', $1)
 			AND ($2 = '' OR ss.source_snapshot_id = $2)
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
@@ -74,7 +74,7 @@ const multisurfaceEnglishSQL = `
 				OR ($8 = 'historical' AND er.repository_snapshot_id IS NOT NULL AND rsg.source_generation_id IS NOT NULL AND rsh.active_generation_id IS NULL)
 			)
 		ORDER BY
-			ts_rank_cd(to_tsvector('english', po.statement_text), plainto_tsquery('english', $1)) DESC,
+			ts_rank_cd(to_tsvector('ahe_english_all_words', po.statement_text), plainto_tsquery('ahe_english_all_words', $1)) DESC,
 			po.created_at DESC,
 			po.proposal_occurrence_id
 		LIMIT $9
@@ -82,12 +82,12 @@ const multisurfaceEnglishSQL = `
 const multisurfaceRelaxedSQL = `
 		WITH query_terms AS (
 			SELECT lexeme
-			FROM unnest(tsvector_to_array(to_tsvector('english', $1))) AS lexeme
+			FROM unnest(tsvector_to_array(to_tsvector('ahe_english_all_words', $1))) AS lexeme
 		),
 		query_plan AS (
 			SELECT
 				count(*)::integer AS term_count,
-				to_tsquery('english', string_agg(quote_literal(lexeme), ' | ' ORDER BY lexeme)) AS relaxed_query
+				to_tsquery('ahe_english_all_words', string_agg(quote_literal(lexeme), ' | ' ORDER BY lexeme)) AS relaxed_query
 			FROM query_terms
 			HAVING count(*) >= 3
 		)
@@ -108,9 +108,9 @@ const multisurfaceRelaxedSQL = `
 		CROSS JOIN LATERAL (
 			SELECT count(*)::integer AS matched_term_count
 			FROM query_terms qt
-			WHERE qt.lexeme = ANY(tsvector_to_array(to_tsvector('english', po.statement_text)))
+			WHERE qt.lexeme = ANY(tsvector_to_array(to_tsvector('ahe_english_all_words', po.statement_text)))
 		) matched
-		WHERE to_tsvector('english', po.statement_text) @@ qp.relaxed_query
+		WHERE to_tsvector('ahe_english_all_words', po.statement_text) @@ qp.relaxed_query
 			AND matched.matched_term_count >= 2
 			AND ($2 = '' OR ss.source_snapshot_id = $2)
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
@@ -125,7 +125,7 @@ const multisurfaceRelaxedSQL = `
 			)
 		ORDER BY
 			matched.matched_term_count DESC,
-			ts_rank_cd(to_tsvector('english', po.statement_text), qp.relaxed_query) DESC,
+			ts_rank_cd(to_tsvector('ahe_english_all_words', po.statement_text), qp.relaxed_query) DESC,
 			po.created_at DESC,
 			po.proposal_occurrence_id
 		LIMIT $9
@@ -155,7 +155,7 @@ func executeMultisurfaceEvidenceQuery(ctx context.Context, db sqlQueryer, input 
 	}
 	han, englishText := multisurfaceQueryParts(input.Query)
 	var english []string
-	if err := db.queryRow(ctx, `SELECT tsvector_to_array(to_tsvector('english', regexp_replace($1, '[^[:alnum:]]', ' ', 'g')))`, englishText).Scan(&english); err != nil {
+	if err := db.queryRow(ctx, `SELECT tsvector_to_array(to_tsvector('ahe_english_all_words', regexp_replace($1, '[^[:alnum:]]', ' ', 'g')))`, englishText).Scan(&english); err != nil {
 		return nil, EvidenceQueryExecution{}, fmt.Errorf("normalizing multisurface English terms: %w", err)
 	}
 	terms := append(append([]string{}, han...), english...)
@@ -203,7 +203,7 @@ func executeMultisurfaceEvidenceQuery(ctx context.Context, db sqlQueryer, input 
 		execution.PlanVersion = EvidenceQueryPlanPracticalMultisurfaceV2
 		execution.PracticalRecovery = &EvidencePracticalRecovery{ConfiguredMinimumEnglishTerms: 2, HanTermPolicy: hanPolicy}
 	}
-	execution.NormalizerVersion = EvidenceQueryNormalizerExperimentalMultisurfaceV1
+	execution.NormalizerVersion = EvidenceQueryNormalizerExperimentalMultisurfaceV2
 	execution.SearchSurface = EvidenceQuerySearchSurfaceProposalStatement + "+" + EvidenceQuerySearchSurfaceIdentitySource
 	execution.SearchedFields = []string{EvidenceQuerySearchSurfaceProposalStatement, EvidenceQuerySearchSurfaceIdentitySource}
 	execution.RankingPolicy = "matched_term_count_desc,created_at_desc,id_asc_not_confidence"
@@ -344,8 +344,8 @@ func multisurfaceBaseline(ctx context.Context, db sqlQueryer, input GroundedEvid
 		configuration        string
 	}{
 		{multisurfaceSimpleSQL, EvidenceQueryStrategyExactSimple, compiled.simpleQuery, compiled.simpleTerms, "simple"},
-		{multisurfaceEnglishSQL, EvidenceQueryStrategyEnglishMorphology, compiled.englishQuery, compiled.englishTerms, "english"},
-		{multisurfaceRelaxedSQL, EvidenceQueryStrategyEnglishRelaxation, compiled.relaxedQuery, compiled.englishTerms, "english"},
+		{multisurfaceEnglishSQL, EvidenceQueryStrategyEnglishMorphology, compiled.englishQuery, compiled.englishTerms, englishTextSearchConfig},
+		{multisurfaceRelaxedSQL, EvidenceQueryStrategyEnglishRelaxation, compiled.relaxedQuery, compiled.englishTerms, englishTextSearchConfig},
 	}
 	var ids []string
 	for i, plan := range plans {
@@ -500,7 +500,7 @@ func loadMultisurfaceMatchedSpans(ctx context.Context, db sqlQueryer, candidate 
 				SELECT term FROM unnest($2::text[]) term WHERE strpos(convert_from(sce.quoted_text,'UTF8'),term)>0
 				UNION
 				SELECT term FROM unnest($3::text[]) term
-				WHERE term=ANY(tsvector_to_array(to_tsvector('english', regexp_replace(regexp_replace(convert_from(sce.quoted_text,'UTF8'), $4, ' ', 'g'), '[^[:alnum:]]', ' ', 'g'))))
+				WHERE term=ANY(tsvector_to_array(to_tsvector('ahe_english_all_words', regexp_replace(regexp_replace(convert_from(sce.quoted_text,'UTF8'), $4, ' ', 'g'), '[^[:alnum:]]', ' ', 'g'))))
 			) matched ORDER BY term
 		)
 		FROM span_catalog_entries sce WHERE sce.extraction_view_id=$1
@@ -591,7 +591,7 @@ const multisurfaceCandidatesSQL = `
 		) END han_matches,
 		CASE WHEN over_budget THEN ARRAY[]::text[] ELSE ARRAY(
 			SELECT term FROM unnest($10::text[]) term
-			WHERE term=ANY(tsvector_to_array(to_tsvector('english',
+			WHERE term=ANY(tsvector_to_array(to_tsvector('ahe_english_all_words',
 				regexp_replace(regexp_replace(CASE WHEN invalid THEN '' ELSE convert_from(v.rendered_content,'UTF8') END, $15, ' ', 'g'), '[^[:alnum:]]', ' ', 'g')))) ORDER BY term
 		) END english_matches
 		FROM validated_views v
@@ -600,7 +600,7 @@ const multisurfaceCandidatesSQL = `
 			CASE WHEN s.extraction_view_id IS NULL THEN 'not_applicable' WHEN s.over_budget THEN 'over_budget' ELSE 'searched' END source_status,
 			ARRAY(SELECT term FROM unnest($1::text[]) term WHERE strpos(e.statement_text,term)>0 ORDER BY term) statement_han,
 			ARRAY(SELECT term FROM unnest($10::text[]) term
-				WHERE term=ANY(tsvector_to_array(to_tsvector('english',regexp_replace(regexp_replace(e.statement_text, $15, ' ', 'g'), '[^[:alnum:]]', ' ', 'g')))) ORDER BY term) statement_english,
+				WHERE term=ANY(tsvector_to_array(to_tsvector('ahe_english_all_words',regexp_replace(regexp_replace(e.statement_text, $15, ' ', 'g'), '[^[:alnum:]]', ' ', 'g')))) ORDER BY term) statement_english,
 			COALESCE(s.han_matches,ARRAY[]::text[]) source_han,
 			COALESCE(s.english_matches,ARRAY[]::text[]) source_english,
 			e.proposal_occurrence_id=ANY($11::text[]) baseline

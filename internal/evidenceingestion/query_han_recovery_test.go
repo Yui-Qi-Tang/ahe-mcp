@@ -28,7 +28,7 @@ func TestExperimentalHanQueryModeBoundary(t *testing.T) {
 			t.Fatalf("unevaluated execution has fallback metadata: %+v", execution)
 		}
 		if mode == EvidenceQueryModeExperimentalHanRecoveryV1 &&
-			(execution.PlanVersion != EvidenceQueryPlanExperimentalHanRecoveryV1 || execution.NormalizerVersion != EvidenceQueryNormalizerExperimentalHanV1) {
+			(execution.PlanVersion != EvidenceQueryPlanExperimentalHanRecoveryV1 || execution.NormalizerVersion != EvidenceQueryNormalizerExperimentalHanV2) {
 			t.Fatalf("experimental versions = %+v", execution)
 		}
 	}
@@ -75,7 +75,7 @@ func TestExperimentalHanPreservesBaselineHitsAndTruncation(t *testing.T) {
 	want := baseline
 	want.QueryMode = EvidenceQueryModeExperimentalHanRecoveryV1
 	want.PlanVersion = EvidenceQueryPlanExperimentalHanRecoveryV1
-	want.NormalizerVersion = EvidenceQueryNormalizerExperimentalHanV1
+	want.NormalizerVersion = EvidenceQueryNormalizerExperimentalHanV2
 	want.FallbackStatus = "baseline_hit_preserved"
 	if !reflect.DeepEqual(got, matches) || !reflect.DeepEqual(execution, want) {
 		t.Fatalf("baseline changed: matches=%+v execution=%+v", got, execution)
