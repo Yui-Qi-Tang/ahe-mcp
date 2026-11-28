@@ -247,6 +247,8 @@ type GroundedEvidenceBriefMatch struct {
 	StatementText     string                                               `json:"statement_text"`
 	ProposalKind      string                                               `json:"proposal_kind"`
 	AdmissionOutcome  string                                               `json:"admission_outcome"`
+	AdmittedEvidence  bool                                                 `json:"admitted_evidence"`
+	Decision          *evidenceingestion.ProposalDecision                  `json:"decision,omitempty"`
 	CanonicalRef      *RecordRef                                           `json:"canonical_ref,omitempty"`
 	SourceScopeRef    RecordRef                                            `json:"source_scope_ref"`
 	SourceRefs        []evidenceingestion.ResolvedSourceRef                `json:"source_refs"`
@@ -463,6 +465,8 @@ type GetEvidenceRecordResponse struct {
 	ProposalKind               string                                         `json:"proposal_kind"`
 	StatementText              string                                         `json:"statement_text"`
 	AdmissionOutcome           string                                         `json:"admission_outcome"`
+	AdmittedEvidence           bool                                           `json:"admitted_evidence"`
+	Decision                   *evidenceingestion.ProposalDecision            `json:"decision,omitempty"`
 	CanonicalRef               *string                                        `json:"canonical_ref"`
 	ProposalOriginRef          *RecordRef                                     `json:"proposal_origin_ref,omitempty"`
 	Canonical                  *CanonicalInfo                                 `json:"canonical,omitempty"`
@@ -1488,12 +1492,31 @@ func proposalListInput(req ListEvidenceRecordsRequest) (evidenceingestion.Propos
 	if input.Limit > 100 {
 		return evidenceingestion.ProposalListInput{}, &ToolError{Code: toolErrorInvalidRequest, Message: "limit must be at most 100"}
 	}
+	// Omitted excludes unreviewed pending candidates; "all" restores every outcome.
 	switch input.AdmissionOutcome {
-	case "", "pending", "rejected", "audit_only", "admitted":
+	case "":
+		input.AdmissionOutcome = evidenceingestion.ProposalAdmissionOutcomeNotPending
+		return input, nil
+	case admissionOutcomeAll:
+		input.AdmissionOutcome = ""
+		return input, nil
+	case "pending", "rejected", "audit_only", "admitted", evidenceingestion.ProposalAdmissionOutcomeNotPending:
 		return input, nil
 	default:
-		return evidenceingestion.ProposalListInput{}, &ToolError{Code: toolErrorInvalidRequest, Message: "admission_outcome must be pending, rejected, audit_only, or admitted"}
+		return evidenceingestion.ProposalListInput{}, &ToolError{Code: toolErrorInvalidRequest, Message: "admission_outcome must be not_pending, all, pending, rejected, audit_only, or admitted"}
 	}
+}
+
+// admissionOutcomeAll is the Query value for an unfiltered admission outcome.
+const admissionOutcomeAll = "all"
+
+// queryAdmissionOutcome reports a domain filter in Query terms, where the
+// domain's empty filter means every outcome.
+func queryAdmissionOutcome(domain string) string {
+	if domain == "" {
+		return admissionOutcomeAll
+	}
+	return domain
 }
 
 func mapProposalResult(result evidenceingestion.ProposalQueryResult) GetEvidenceRecordResponse {
@@ -1519,6 +1542,8 @@ func mapProposalResult(result evidenceingestion.ProposalQueryResult) GetEvidence
 		ProposalKind:               result.ProposalKind,
 		StatementText:              result.StatementText,
 		AdmissionOutcome:           result.AdmissionOutcome,
+		AdmittedEvidence:           result.AdmissionOutcome == "admitted",
+		Decision:                   result.Decision,
 		CanonicalRef:               canonicalRef,
 		Source:                     source,
 		SourceRefs:                 append([]evidenceingestion.ResolvedSourceRef(nil), result.SourceRefs...),
@@ -1564,6 +1589,7 @@ func mapCanonicalResult(result evidenceingestion.CanonicalQueryResult) GetEviden
 		ProposalKind:               origin.ProposalKind,
 		StatementText:              result.Payload.Claim,
 		AdmissionOutcome:           "admitted",
+		AdmittedEvidence:           true,
 		CanonicalRef:               &canonicalRef,
 		ProposalOriginRef: &RecordRef{
 			Kind: "proposal",
@@ -1653,6 +1679,8 @@ func mapGroundedEvidenceBrief(
 			StatementText:    record.StatementText,
 			ProposalKind:     record.ProposalKind,
 			AdmissionOutcome: record.AdmissionOutcome,
+			AdmittedEvidence: record.AdmissionOutcome == "admitted",
+			Decision:         record.Decision,
 			SourceScopeRef:   scope.ScopeRef,
 			SourceRefs:       append([]evidenceingestion.ResolvedSourceRef(nil), record.SourceRefs...),
 			SymbolRefs:       briefSymbolRefs(record),
@@ -2413,7 +2441,7 @@ func mapGroundedEvidenceQueryExecution(execution evidenceingestion.EvidenceQuery
 			SourceGenerationID:   execution.Filters.SourceGenerationID,
 			SourceID:             execution.Filters.SourceID,
 			SourceVersion:        execution.Filters.SourceVersion,
-			AdmissionOutcome:     execution.Filters.AdmissionOutcome,
+			AdmissionOutcome:     queryAdmissionOutcome(execution.Filters.AdmissionOutcome),
 			LifecycleScope:       execution.Filters.LifecycleScope,
 		},
 		Limit:                         execution.Limit,
@@ -2455,7 +2483,7 @@ func groundedEvidenceRecoveryOptions(execution evidenceingestion.EvidenceQueryEx
 				SourceGenerationID:   execution.Filters.SourceGenerationID,
 				SourceID:             execution.Filters.SourceID,
 				SourceVersion:        execution.Filters.SourceVersion,
-				AdmissionOutcome:     execution.Filters.AdmissionOutcome,
+				AdmissionOutcome:     queryAdmissionOutcome(execution.Filters.AdmissionOutcome),
 				LifecycleScope:       execution.Filters.LifecycleScope,
 				Limit:                execution.Limit,
 			},

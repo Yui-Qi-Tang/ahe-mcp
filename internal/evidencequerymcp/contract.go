@@ -75,7 +75,11 @@ retrieval rank is not truth, and an empty result covers only the queried scope.
 1. At connection, call get_query_contract and compare it with the versions your
    operator configured. On a mismatch, stop and report a contract mismatch.
 2. To answer a question, start with get_grounded_evidence_brief or
-   get_evidence_record; cite the returned record IDs and excerpts.
+   get_evidence_record; cite the returned record IDs and excerpts. Only records
+   with admitted_evidence=true are evidence. A rejected or audit_only record is a
+   declined proposal: read its decision reason, which may concern the extraction
+   rather than the claim, and never cite it as established. Searches omit
+   unreviewed pending source candidates unless admission_outcome asks for them.
 3. Before acting on evidence, call get_evidence_use_state with an explicit policy
    (current-action/v1 or grounded-current-action/v1). After planning, recheck every
    action's complete basis with check_current_evidence_plan under the same policy.

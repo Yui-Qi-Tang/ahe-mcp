@@ -46,6 +46,23 @@ policies. That scope is bounded to 10,000 nodes; this option does not promise a
 fixed response size for arbitrarily large relevant ancestry. Exact source/record content can itself be large. Before current use,
 recheck all declared bases with `check_current_evidence_plan` under the same policy.
 
+## Admission filter default and record status
+
+`search_evidence_records`, `list_evidence_records` and
+`get_grounded_evidence_brief` accept `admission_outcome` values `not_pending`,
+`all`, `pending`, `rejected`, `audit_only` and `admitted`. Omitted means
+`not_pending`: unreviewed pending candidates extracted from sources are left out.
+Repository proposals stay visible and follow `lifecycle_scope`, because their
+lifecycle is generation activation rather than admission. `all` restores every
+outcome. The applied value is echoed in `query_execution.filters` and in
+`recovery_options`.
+
+Every proposal record and brief match carries `admitted_evidence`, true only for
+admitted records. Rejected and audit-only records carry `decision`
+(`admission_decision_id`, `decision_by`, `decision_reason`). A decision reason can
+concern the extraction rather than the claim, so a declined record is not a
+statement that the claim is false or prohibited.
+
 ## Automatically delivered review candidates
 
 `get_source_claim_review` (transport contract `source-claim-review-mcp/v2`),

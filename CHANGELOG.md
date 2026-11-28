@@ -64,6 +64,18 @@ and what a consumer has to do.
   `lexical_candidates_truncated` counts only route-selected claims. Input
   schemas and `scan_limit` bounds are unchanged; nothing is persisted with the
   old labels. Consumers that compare the contract strings must accept `v2`.
+- Query admission filter default: `search_evidence_records`,
+  `list_evidence_records` and `get_grounded_evidence_brief` without
+  `admission_outcome` now return `not_pending` (was every outcome): pending
+  proposals extracted from sources are omitted; repository proposals are
+  unchanged. New accepted values `not_pending` and `all`; `all` restores the old
+  behavior. The `admission_outcome` description changed, so consumers that pin
+  exact input-schema bytes must re-pin these three tools. Brief response schema
+  labels are unchanged although the default changed; a consumer that relied on
+  pending matches must send `all` or `pending`. Records and brief matches add
+  `admitted_evidence`, and rejected/audit-only records add `decision` with the
+  recorded reason. Initialize instructions and tool descriptions now state that
+  only admitted records are evidence.
 
 ### Changes
 

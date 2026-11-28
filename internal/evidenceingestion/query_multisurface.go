@@ -34,7 +34,7 @@ const multisurfaceSimpleSQL = `
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
 			AND ($5 = '' OR ss.source_version = $5)
-			AND ($6 = '' OR po.admission_outcome = $6)
+			AND ($6 = '' OR po.admission_outcome = $6 OR ($6 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($7 = '' OR rsg.source_generation_id = $7)
 			AND (
 				$8 = 'all'
@@ -66,7 +66,7 @@ const multisurfaceEnglishSQL = `
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
 			AND ($5 = '' OR ss.source_version = $5)
-			AND ($6 = '' OR po.admission_outcome = $6)
+			AND ($6 = '' OR po.admission_outcome = $6 OR ($6 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($7 = '' OR rsg.source_generation_id = $7)
 			AND (
 				$8 = 'all'
@@ -116,7 +116,7 @@ const multisurfaceRelaxedSQL = `
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
 			AND ($5 = '' OR ss.source_version = $5)
-			AND ($6 = '' OR po.admission_outcome = $6)
+			AND ($6 = '' OR po.admission_outcome = $6 OR ($6 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($7 = '' OR rsg.source_generation_id = $7)
 			AND (
 				$8 = 'all'
@@ -558,7 +558,7 @@ const multisurfaceCandidatesSQL = `
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
 			AND ($5 = '' OR ss.source_version = $5)
-			AND ($6 = '' OR po.admission_outcome = $6)
+			AND ($6 = '' OR po.admission_outcome = $6 OR ($6 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($7 = '' OR rsg.source_generation_id = $7)
 			AND (
 				$8 = 'all'

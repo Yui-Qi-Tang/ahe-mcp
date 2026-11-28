@@ -456,10 +456,11 @@ func TestIntegrationGroundedEvidenceBriefDeterministicLexicalRecovery(t *testing
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			brief := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-				Query:     tt.query,
-				QueryMode: tt.queryMode,
-				SourceID:  "fixture-refund-policy",
-				Limit:     10,
+				AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+				Query:            tt.query,
+				QueryMode:        tt.queryMode,
+				SourceID:         "fixture-refund-policy",
+				Limit:            10,
 			})
 			if brief.SchemaVersion != groundedEvidenceBriefSchemaV2 ||
 				brief.Counts.ReturnedMatches != tt.wantMatches ||
@@ -522,6 +523,7 @@ func TestIntegrationGroundedEvidenceBriefV3HydratesPostRetrievalSourceContext(t 
 		ctx,
 		queryServer,
 		GetGroundedEvidenceBriefRequest{
+			AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
 			Query:            "refund complete",
 			SourceSnapshotID: submit.SourceSnapshotID,
 			Limit:            10,
@@ -532,6 +534,7 @@ func TestIntegrationGroundedEvidenceBriefV3HydratesPostRetrievalSourceContext(t 
 		ctx,
 		queryServer,
 		GetGroundedEvidenceBriefRequest{
+			AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
 			Query:            "refund complete",
 			ResponseSchema:   GroundedEvidenceBriefSchemaV2,
 			SourceSnapshotID: submit.SourceSnapshotID,
@@ -543,6 +546,7 @@ func TestIntegrationGroundedEvidenceBriefV3HydratesPostRetrievalSourceContext(t 
 		ctx,
 		queryServer,
 		GetGroundedEvidenceBriefRequest{
+			AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
 			Query:            "refund complete",
 			ResponseSchema:   GroundedEvidenceBriefSchemaV3,
 			SourceSnapshotID: submit.SourceSnapshotID,
@@ -554,6 +558,7 @@ func TestIntegrationGroundedEvidenceBriefV3HydratesPostRetrievalSourceContext(t 
 		ctx,
 		queryServer,
 		GetGroundedEvidenceBriefRequest{
+			AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
 			Query:            "refund complete",
 			ResponseSchema:   GroundedEvidenceBriefSchemaV3,
 			SourceSnapshotID: submit.SourceSnapshotID,
@@ -636,6 +641,7 @@ func TestIntegrationGroundedEvidenceBriefV3WithholdsOverBudgetSourceView(t *test
 		ctx,
 		queryServer,
 		GetGroundedEvidenceBriefRequest{
+			AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
 			Query:            "refund complete",
 			ResponseSchema:   GroundedEvidenceBriefSchemaV3,
 			SourceSnapshotID: submit.SourceSnapshotID,
@@ -690,14 +696,16 @@ func TestIntegrationGroundedEvidenceBriefMorphologyStablePairedQueries(t *testin
 	))
 
 	singularRecovery := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-		Query:    "proposal lifecycle",
-		SourceID: sourceID,
-		Limit:    10,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "proposal lifecycle",
+		SourceID:         sourceID,
+		Limit:            10,
 	})
 	pluralRecovery := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-		Query:    "proposals lifecycle",
-		SourceID: sourceID,
-		Limit:    10,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "proposals lifecycle",
+		SourceID:         sourceID,
+		Limit:            10,
 	})
 
 	singularIDs := groundedEvidenceBriefMatchIDs(singularRecovery)
@@ -722,16 +730,18 @@ func TestIntegrationGroundedEvidenceBriefMorphologyStablePairedQueries(t *testin
 	}
 
 	singularExact := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-		Query:     "proposal lifecycle",
-		QueryMode: evidenceingestion.EvidenceQueryModeExactLexical,
-		SourceID:  sourceID,
-		Limit:     10,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "proposal lifecycle",
+		QueryMode:        evidenceingestion.EvidenceQueryModeExactLexical,
+		SourceID:         sourceID,
+		Limit:            10,
 	})
 	pluralExact := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-		Query:     "proposals lifecycle",
-		QueryMode: evidenceingestion.EvidenceQueryModeExactLexical,
-		SourceID:  sourceID,
-		Limit:     10,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "proposals lifecycle",
+		QueryMode:        evidenceingestion.EvidenceQueryModeExactLexical,
+		SourceID:         sourceID,
+		Limit:            10,
 	})
 	if got := groundedEvidenceBriefMatchIDs(singularExact); !reflect.DeepEqual(got, []string{singular.ProposalOccurrenceID}) {
 		t.Fatalf("singular exact IDs = %+v, want %s", got, singular.ProposalOccurrenceID)
@@ -769,9 +779,10 @@ func TestIntegrationGroundedEvidenceBriefReturnsConflictingCandidates(t *testing
 	))
 
 	brief := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-		Query:    "refund completion deadline",
-		SourceID: "fixture-refund-policy",
-		Limit:    10,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "refund completion deadline",
+		SourceID:         "fixture-refund-policy",
+		Limit:            10,
 	})
 	if brief.QueryExecution.CompletionReason != evidenceingestion.EvidenceQueryCompletionRelatedCandidates ||
 		brief.Counts.ReturnedMatches != 2 ||
@@ -1024,8 +1035,9 @@ func TestIntegrationListEvidenceRecordsReadOnly(t *testing.T) {
 
 	before := tableCounts(t, ctx, pool)
 	all := callListEvidenceRecords(t, ctx, queryServer, ListEvidenceRecordsRequest{
-		SourceID: "fixture-refund-policy",
-		Limit:    10,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		SourceID:         "fixture-refund-policy",
+		Limit:            10,
 	})
 	after := tableCounts(t, ctx, pool)
 	if before != after {
@@ -1059,9 +1071,10 @@ func TestIntegrationListEvidenceRecordsReadOnly(t *testing.T) {
 		t.Fatalf("admitted list = %+v, want %s", admitted, first.ProposalOccurrenceID)
 	}
 	truncatedSearch := callSearchEvidenceRecords(t, ctx, queryServer, SearchEvidenceRecordsRequest{
-		Query:    "refunds completed",
-		SourceID: "fixture-refund-policy",
-		Limit:    1,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "refunds completed",
+		SourceID:         "fixture-refund-policy",
+		Limit:            1,
 	})
 	if truncatedSearch.Count != 1 ||
 		!truncatedSearch.QueryExecution.Truncated ||
@@ -1071,9 +1084,10 @@ func TestIntegrationListEvidenceRecordsReadOnly(t *testing.T) {
 	}
 	beforeBrief := tableCounts(t, ctx, pool)
 	truncatedBrief := callGetGroundedEvidenceBrief(t, ctx, queryServer, GetGroundedEvidenceBriefRequest{
-		Query:    "refunds completed",
-		SourceID: "fixture-refund-policy",
-		Limit:    1,
+		AdmissionOutcome: "all", // pending fixture; this test is not about the admission filter
+		Query:            "refunds completed",
+		SourceID:         "fixture-refund-policy",
+		Limit:            1,
 	})
 	afterBrief := tableCounts(t, ctx, pool)
 	if beforeBrief != afterBrief {
