@@ -87,6 +87,12 @@ is unnecessary.
   rejected, audit-only and admitted records have different authority. Node
   admission is not independent relation approval. Do not infer exact replay
   from an existing admission alone.
+- Only records with `admitted_evidence: true` are evidence. A rejected or
+  audit-only record is a declined proposal; its `decision` holds the recorded
+  reason, which may concern the extraction rather than the claim, so do not read
+  it as a prohibition. Search, list and brief omit pending source candidates
+  unless `admission_outcome` is `pending` or `all`; repository proposals remain
+  visible under `lifecycle_scope`.
 - Preserve conflicting evidence and competing interpretations. A contradiction
   component does not imply that every pair has a contradiction edge. Governed
   lineage currentness does not prove external source freshness; never invent

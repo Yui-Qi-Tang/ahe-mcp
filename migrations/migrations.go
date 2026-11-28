@@ -155,6 +155,7 @@ var requiredTablesByMigration = map[string][]string{
 	},
 	"000032_evidence_query_p5_indexes.up.sql":                                        {},
 	"000033_evidence_query_lexical_recovery.up.sql":                                  {},
+	"000063_evidence_query_english_all_words.up.sql":                                 {},
 	"000034_evidence_ingestion_repository_extraction_execution_failure_audit.up.sql": {},
 	"000035_detective_mcp_read_runtime.up.sql": {
 		"detective_mcp_read_source_bindings",

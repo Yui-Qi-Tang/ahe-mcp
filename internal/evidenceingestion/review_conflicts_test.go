@@ -25,7 +25,7 @@ func TestConflictSuggestionsValidateBeforeOpeningTransaction(t *testing.T) {
 }
 
 func TestReviewConflictBytesKeepWholeCandidatesAndCoverage(t *testing.T) {
-	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV1, Status: "observed", TargetsComplete: true, Targets: []ReviewConflictTarget{}}
+	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", TargetsComplete: true, Targets: []ReviewConflictTarget{}}
 	for i := range 3 {
 		target := ReviewConflictTarget{ProposalOccurrenceID: fmt.Sprintf("occ:%d", i), Coverage: ConflictSuggestionCoverage{ScanLimit: 1000, ScannedClaims: 50, MatchedClaims: 4, ReturnedClaims: 4}}
 		for j := range 4 {
@@ -72,7 +72,7 @@ func TestReviewConflictBytesKeepWholeCandidatesAndCoverage(t *testing.T) {
 }
 
 func TestReviewConflictByteBudgetManyTargets(t *testing.T) {
-	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV1, Status: "observed", TargetsComplete: true, MaxTargets: 65}
+	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", TargetsComplete: true, MaxTargets: 65}
 	for i := range 65 {
 		target := ReviewConflictTarget{ProposalOccurrenceID: fmt.Sprintf("occ:%d", i), ReturnLimit: 20,
 			Coverage: ConflictSuggestionCoverage{ScanLimit: 1000, MatchedClaims: 100, ReturnedClaims: 20, ResultsTruncated: true}}
@@ -93,6 +93,64 @@ func TestReviewConflictByteBudgetManyTargets(t *testing.T) {
 		if target.Coverage.ReturnedClaims+target.ByteBudgetOmitted != 20 || target.Coverage.MatchedClaims != 100 || !reflect.DeepEqual(target.Suggestions, in.Targets[i].Suggestions[:len(target.Suggestions)]) {
 			t.Fatal("many-target coverage or source bytes changed")
 		}
+	}
+}
+
+// Every pending candidate is removed before any admitted one.
+func TestReviewConflictBytesTrimPendingFirst(t *testing.T) {
+	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", TargetsComplete: true}
+	for i := range 2 {
+		target := ReviewConflictTarget{ProposalOccurrenceID: fmt.Sprintf("occ:%d", i), ReturnLimit: 20,
+			Coverage:        ConflictSuggestionCoverage{ScanLimit: 1000, MatchedClaims: 3, ReturnedClaims: 3},
+			PendingCoverage: PendingConflictCoverage{ScanLimit: 1000, MatchedProposals: 3, ReturnedProposals: 3}}
+		for j := range 3 {
+			target.Suggestions = append(target.Suggestions, ConflictSuggestion{CanonicalID: fmt.Sprintf("canon:%d:%d", i, j), Statement: strings.Repeat("a<", 400)})
+			target.PendingSuggestions = append(target.PendingSuggestions, PendingConflictSuggestion{ProposalOccurrenceID: fmt.Sprintf("occ:%d:%d", i, j), Statement: strings.Repeat("p&", 400)})
+		}
+		in.Targets = append(in.Targets, target)
+	}
+	full, _ := json.Marshal(in)
+	// Removing one pending candidate is enough; admitted candidates stay whole.
+	out, err := BoundReviewConflictCandidates(in, len(full)-10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending := 0
+	for i, target := range out.Targets {
+		pending += len(target.PendingSuggestions)
+		if !reflect.DeepEqual(target.Suggestions, in.Targets[i].Suggestions) || target.ByteBudgetOmitted != 0 {
+			t.Fatal("admitted candidate removed while pending remained")
+		}
+		if target.PendingCoverage.ReturnedProposals != len(target.PendingSuggestions) || target.PendingByteBudgetOmitted != 3-len(target.PendingSuggestions) ||
+			target.PendingCoverage.MatchedProposals != 3 || target.PendingCoverage.ResultsTruncated != (target.PendingByteBudgetOmitted > 0) {
+			t.Fatal("pending omissions hidden", target.PendingCoverage, target.PendingByteBudgetOmitted)
+		}
+		if !reflect.DeepEqual(target.PendingSuggestions, in.Targets[i].PendingSuggestions[:len(target.PendingSuggestions)]) {
+			t.Fatal("pending ranking prefix changed")
+		}
+	}
+	if pending != 5 || !out.ByteBudgetTruncated {
+		t.Fatal("expected exactly one pending removal", pending)
+	}
+	// A budget below the admitted-only size removes all pending candidates first.
+	out, err = BoundReviewConflictCandidates(in, len(full)/2-200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, _ := json.Marshal(out)
+	if len(encoded) > len(full)/2-200 {
+		t.Fatal("budget exceeded", len(encoded))
+	}
+	for _, target := range out.Targets {
+		if len(target.PendingSuggestions) != 0 || target.PendingByteBudgetOmitted != 3 {
+			t.Fatal("admitted candidate removed while pending remained", target.PendingByteBudgetOmitted)
+		}
+		if target.Coverage.ReturnedClaims != len(target.Suggestions) || target.ByteBudgetOmitted != 3-len(target.Suggestions) {
+			t.Fatal("admitted omissions hidden")
+		}
+	}
+	if out.Targets[0].ByteBudgetOmitted+out.Targets[1].ByteBudgetOmitted == 0 {
+		t.Fatal("fixture should also trim admitted candidates")
 	}
 }
 

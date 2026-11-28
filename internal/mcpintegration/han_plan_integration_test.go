@@ -683,7 +683,7 @@ func hanPlanObserve(ctx context.Context, pool *pgxpool.Pool, schema string) (sna
 	if _, err := conn.Exec(ctx, `SELECT pg_stat_clear_snapshot()`, pgx.QueryExecModeExec); err != nil {
 		return snapshot, err
 	}
-	for _, index := range []string{"proposal_occurrences_statement_search_idx", "proposal_occurrences_statement_english_search_idx"} {
+	for _, index := range []string{"proposal_occurrences_statement_search_idx", "proposal_occurrences_statement_english_all_words_search_idx"} {
 		item := hanPlanGIN{Index: index}
 		var definition string
 		sql := `SELECT pg_relation_size(c.oid),COALESCE(c.reloptions,ARRAY[]::text[]),pg_get_indexdef(c.oid),g.pending_pages,g.pending_tuples FROM pg_class c CROSS JOIN LATERAL ` + pgx.Identifier{hanPlanObserverSchema, "pgstatginindex"}.Sanitize() + `(c.oid::regclass) g WHERE c.oid=$1::regclass`

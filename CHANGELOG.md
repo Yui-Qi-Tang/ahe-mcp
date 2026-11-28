@@ -2,7 +2,7 @@
 
 ## Unreleased — current baseline
 
-The current development build requires schema **62** and role policy **v12**.
+The current development build requires schema **63** and role policy **v12**.
 This summary covers implemented changes since the dated entries below; it is
 not a release announcement.
 
@@ -53,6 +53,66 @@ and what a consumer has to do.
   malformed rows outside the scope no longer fail the read. The response
   schema is unchanged. Tool descriptions now say "governance snapshot" instead
   of "whole-store snapshot".
+- `c1b455a`: conflict candidates are selected per match route instead of from
+  the first `scan_limit` canonical IDs. `suggest_intake_conflicts` returns
+  `contract: intake-conflict-suggestions/v2` (was `v1`) and the bundled review
+  advisory returns `review-conflict-candidates/v2` (was `v1`). Coverage adds
+  `selection_method`, `lexical_selected`, `lexical_truncated`,
+  `object_selected`, `object_truncated`, `slot_selected` and `slot_truncated`.
+  `scanned_claims` now counts route-selected claims instead of every scanned
+  claim, `scan_truncated` means a route was truncated, and
+  `lexical_candidates_truncated` counts only route-selected claims. Input
+  schemas and `scan_limit` bounds are unchanged; nothing is persisted with the
+  old labels. Consumers that compare the contract strings must accept `v2`.
+  Both v2 responses also add `pending_suggestions` and `pending_coverage`
+  (other pending source statement proposals, selected by lexical overlap and
+  same object, not evidence), and each review target adds
+  `pending_byte_budget_omitted`. The review advisory now removes pending
+  candidates before admitted ones when it exceeds 128 KiB. Consumers that
+  reject unknown fields must accept them. Lexical overlap now needs two shared
+  terms counted under `structural-term-count/v1` instead of any two shared
+  terms: terms containing hiragana do not count, and overlapping Han bigrams of
+  one word count once, so a single shared word such as 提款卡 no longer matches.
+  No word list is used. `lexical_overlap` matches add `counted_terms`, both
+  coverages add `lexical_count_rule`, and ranking uses the counted number. On a
+  private multilingual sample of 6,328 recorded conflict checks (not included
+  in this repository) this drops about 20% of lexical-only candidates.
+- Migration 63 (schema 63): the English query stages (deterministic recovery
+  morphology and relaxation, the experimental Han baseline and multisurface
+  English lexemes) use `ahe_english_all_words`, English stemming that keeps
+  PostgreSQL's stop words, instead of `english`. Before, `not`, `no`, `only`,
+  `before`, `after`, `should`, `can`, `all` and similar words were dropped, so
+  "refunds must not be completed" matched "refunds must be completed". Now
+  every query word must match for a morphology hit; a statement missing one,
+  including `the` or `for`, falls back to a related candidate. Normalizer labels
+  change from `postgresql-simple-english-v1`,
+  `postgresql-simple-english-han-literal-v1` and
+  `unicode-han-bigram-postgresql-english-v1` to the matching `-all-words-`
+  labels, and attempts report `text_search_configuration:
+  ahe_english_all_words` instead of `english`. Query plan labels are unchanged
+  because the stage logic is unchanged. `get_query_contract` now reports
+  `expected_migration` 000063, so pinned contract bytes change. No grant or
+  server file is needed. The migration also drops the now unused
+  `proposal_occurrences_statement_english_search_idx`.
+- `suggest_intake_conflicts` defaults `scan_limit` to 1000 (was 250), the same
+  bound the bundled review advisory uses. Since `c1b455a` the lexical route scans
+  every claim regardless of `scan_limit`, which only bounds how many claims each
+  route selects, so the lower default saved no work. `limit` and `scan_limit`
+  now have descriptions stating their defaults, so consumers that pin exact
+  input-schema bytes must re-pin this tool. Send `scan_limit` explicitly to keep
+  the old bound.
+- Query admission filter default: `search_evidence_records`,
+  `list_evidence_records` and `get_grounded_evidence_brief` without
+  `admission_outcome` now return `not_pending` (was every outcome): pending
+  proposals extracted from sources are omitted; repository proposals are
+  unchanged. New accepted values `not_pending` and `all`; `all` restores the old
+  behavior. The `admission_outcome` description changed, so consumers that pin
+  exact input-schema bytes must re-pin these three tools. Brief response schema
+  labels are unchanged although the default changed; a consumer that relied on
+  pending matches must send `all` or `pending`. Records and brief matches add
+  `admitted_evidence`, and rejected/audit-only records add `decision` with the
+  recorded reason. Initialize instructions and tool descriptions now state that
+  only admitted records are evidence.
 
 ### Changes
 

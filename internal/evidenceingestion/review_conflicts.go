@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	// ReviewConflictCandidatesV1 is live advisory context, not approval authority.
-	ReviewConflictCandidatesV1 = "review-conflict-candidates/v1"
+	// ReviewConflictCandidatesV2 is live advisory context, not approval authority.
+	ReviewConflictCandidatesV2 = "review-conflict-candidates/v2"
 	// ReviewConflictMaxBytes bounds the complete encoded advisory, including metadata.
 	ReviewConflictMaxBytes   = 128 << 10
 	reviewConflictMaxTargets = 65 // One statement plus the bounded 64-node ancestry.
@@ -37,12 +37,15 @@ type ReviewConflictCandidates struct {
 
 // ReviewConflictTarget keeps per-statement coverage after transport bounding.
 type ReviewConflictTarget struct {
-	ProposalOccurrenceID string                     `json:"proposal_occurrence_id"`
-	CanonicalID          string                     `json:"canonical_id,omitempty"`
-	ReturnLimit          int                        `json:"return_limit"`
-	Suggestions          []ConflictSuggestion       `json:"suggestions"`
-	Coverage             ConflictSuggestionCoverage `json:"coverage"`
-	ByteBudgetOmitted    int                        `json:"byte_budget_omitted"`
+	ProposalOccurrenceID     string                      `json:"proposal_occurrence_id"`
+	CanonicalID              string                      `json:"canonical_id,omitempty"`
+	ReturnLimit              int                         `json:"return_limit"`
+	Suggestions              []ConflictSuggestion        `json:"suggestions"`
+	Coverage                 ConflictSuggestionCoverage  `json:"coverage"`
+	ByteBudgetOmitted        int                         `json:"byte_budget_omitted"`
+	PendingSuggestions       []PendingConflictSuggestion `json:"pending_suggestions"`
+	PendingCoverage          PendingConflictCoverage     `json:"pending_coverage"`
+	PendingByteBudgetOmitted int                         `json:"pending_byte_budget_omitted"`
 }
 
 func loadReviewConflictCandidates(ctx context.Context, tx sqlTx, ids []string) (*ReviewConflictCandidates, error) {
@@ -55,12 +58,13 @@ func loadReviewConflictCandidates(ctx context.Context, tx sqlTx, ids []string) (
 	if _, err := tx.exec(ctx, `SET LOCAL row_security=off`); err != nil {
 		return nil, err
 	}
-	out := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV1, Status: "observed", Observation: "current_read_snapshot",
+	out := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", Observation: "current_read_snapshot",
 		Binding: "advisory_not_bound_to_review_subject_or_receipt", TargetSelection: "reviewed_statement_and_statement_ancestor_origins",
 		TargetsComplete: true, MaxTargets: reviewConflictMaxTargets, Targets: []ReviewConflictTarget{}, Limitations: []string{
 			"Live advisory from this read transaction, separate from the exact approval display and subject. It is not persisted in the decision receipt, does not invalidate an approval when candidates change, and does not prove a reviewer saw or recognized any candidate. Retain this response separately if its observation must be audited.",
-			"Each target scans at most 1000 canonical claims and selects at most 20 candidates using the existing deterministic matching/order. Pending proposals and claims outside that bounded scan are not covered. Empty suggestions do not prove absence of conflict; candidates are not contradiction verdicts or current-use clearance.",
-			"The encoded advisory is byte-bounded. Only whole candidates may be omitted; matched_claims is within the bounded scan, returned_claims is the delivered count. Every target and its coverage remain visible, including omissions. Errors fail the getter rather than becoming empty results.",
+			"Each target selects admitted claims per match route (at most 1000 per lexical, object and slot route, plus direct relations) and returns at most 20 candidates using the existing deterministic matching/order. Claims beyond a truncated route are not covered. Empty suggestions do not prove absence of conflict; candidates are not contradiction verdicts or current-use clearance.",
+			"pending_suggestions lists other pending statement proposals from successful source extraction (at most 1000 per lexical and object route, at most 20 returned). They are unreviewed candidates, not evidence, and deciding this review decides none of them. Rejected, audit-only, admitted and repository proposals are not in this list.",
+			"The encoded advisory is byte-bounded. Only whole candidates may be omitted, pending candidates before admitted ones; matched_claims/matched_proposals count matches among the route-selected rows, returned_claims/returned_proposals the delivered counts. Every target and its coverage remain visible, including omissions. Errors fail the getter rather than becoming empty results.",
 		}}
 	if err := tx.queryRow(ctx, `SELECT store_id,revision,pg_current_snapshot()::text FROM evidence_governance_head WHERE singleton`).Scan(&out.StoreID, &out.GovernanceRevision, &out.DatabaseSnapshot); err != nil {
 		return nil, err
@@ -77,16 +81,17 @@ func loadReviewConflictCandidates(ctx context.Context, tx sqlTx, ids []string) (
 			return nil, newDomainError(ErrorReviewContractConflict, "conflict candidates differ from review read cut")
 		}
 		out.Targets = append(out.Targets, ReviewConflictTarget{ProposalOccurrenceID: id, CanonicalID: r.Proposal.CanonicalRef, ReturnLimit: 20,
-			Suggestions: r.Suggestions, Coverage: r.Coverage})
+			Suggestions: r.Suggestions, Coverage: r.Coverage, PendingSuggestions: r.PendingSuggestions, PendingCoverage: r.PendingCoverage})
 	}
 	return BoundReviewConflictCandidates(out, ReviewConflictMaxBytes)
 }
 
 // BoundReviewConflictCandidates returns a detached advisory within the encoded
 // byte budget. It retains every target and removes whole lowest-ranked entries
-// from the most populated target first. Metadata that cannot fit fails closed.
+// from the most populated target first, all pending candidates before any
+// admitted one. Metadata that cannot fit fails closed.
 func BoundReviewConflictCandidates(input *ReviewConflictCandidates, maxBytes int) (*ReviewConflictCandidates, error) {
-	if input == nil || input.Contract != ReviewConflictCandidatesV1 || maxBytes <= 0 {
+	if input == nil || input.Contract != ReviewConflictCandidatesV2 || maxBytes <= 0 {
 		return nil, newDomainError(ErrorInvalidInput, "review conflict advisory and positive byte budget required")
 	}
 	out := *input
@@ -96,6 +101,7 @@ func BoundReviewConflictCandidates(input *ReviewConflictCandidates, maxBytes int
 	out.Limitations = slices.Clone(input.Limitations)
 	for i := range out.Targets {
 		out.Targets[i].Suggestions = slices.Clone(input.Targets[i].Suggestions)
+		out.Targets[i].PendingSuggestions = slices.Clone(input.Targets[i].PendingSuggestions)
 	}
 	body, err := json.Marshal(out)
 	if err != nil {
@@ -103,9 +109,15 @@ func BoundReviewConflictCandidates(input *ReviewConflictCandidates, maxBytes int
 	}
 	size := len(body)
 	for size > maxBytes {
+		pending := true
+		count := func(t ReviewConflictTarget) int { return len(t.PendingSuggestions) }
+		if !slices.ContainsFunc(out.Targets, func(t ReviewConflictTarget) bool { return len(t.PendingSuggestions) > 0 }) {
+			pending = false
+			count = func(t ReviewConflictTarget) int { return len(t.Suggestions) }
+		}
 		selected := -1
 		for i, target := range out.Targets {
-			if len(target.Suggestions) > 0 && (selected < 0 || len(target.Suggestions) >= len(out.Targets[selected].Suggestions)) {
+			if count(target) > 0 && (selected < 0 || count(target) >= count(out.Targets[selected])) {
 				selected = i
 			}
 		}
@@ -116,27 +128,35 @@ func BoundReviewConflictCandidates(input *ReviewConflictCandidates, maxBytes int
 		// Account for one complete encoded candidate and the small metadata delta.
 		// Re-encoding the entire unbounded advisory on every removal would make
 		// a legal many-parent review needlessly quadratic in candidate bytes.
-		candidate, err := json.Marshal(target.Suggestions[len(target.Suggestions)-1])
+		var candidate []byte
+		if pending {
+			candidate, err = json.Marshal(target.PendingSuggestions[len(target.PendingSuggestions)-1])
+		} else {
+			candidate, err = json.Marshal(target.Suggestions[len(target.Suggestions)-1])
+		}
 		if err != nil {
 			return nil, err
 		}
-		metadata := *target
-		metadata.Suggestions = nil
-		before, err := json.Marshal(metadata)
+		before, err := json.Marshal(reviewConflictTargetMetadata(*target))
 		if err != nil {
 			return nil, err
 		}
 		size -= len(candidate)
-		if len(target.Suggestions) > 1 {
+		if count(*target) > 1 {
 			size-- // Array separator removed with the last entry.
 		}
-		target.Suggestions = target.Suggestions[:len(target.Suggestions)-1]
-		target.ByteBudgetOmitted++
-		target.Coverage.ReturnedClaims = len(target.Suggestions)
-		target.Coverage.ResultsTruncated = true
-		metadata = *target
-		metadata.Suggestions = nil
-		after, err := json.Marshal(metadata)
+		if pending {
+			target.PendingSuggestions = target.PendingSuggestions[:len(target.PendingSuggestions)-1]
+			target.PendingByteBudgetOmitted++
+			target.PendingCoverage.ReturnedProposals = len(target.PendingSuggestions)
+			target.PendingCoverage.ResultsTruncated = true
+		} else {
+			target.Suggestions = target.Suggestions[:len(target.Suggestions)-1]
+			target.ByteBudgetOmitted++
+			target.Coverage.ReturnedClaims = len(target.Suggestions)
+			target.Coverage.ResultsTruncated = true
+		}
+		after, err := json.Marshal(reviewConflictTargetMetadata(*target))
 		if err != nil {
 			return nil, err
 		}
@@ -155,6 +175,14 @@ func BoundReviewConflictCandidates(input *ReviewConflictCandidates, maxBytes int
 		return nil, newDomainError(ErrorInvalidInput, "review conflict byte accounting differs from encoded response")
 	}
 	return &out, nil
+}
+
+// reviewConflictTargetMetadata drops both candidate lists, leaving the bytes
+// that change when one candidate is removed.
+func reviewConflictTargetMetadata(t ReviewConflictTarget) ReviewConflictTarget {
+	t.Suggestions = nil
+	t.PendingSuggestions = nil
+	return t
 }
 
 func endpointConflictTargets(display EndpointReviewDisplay) []string {

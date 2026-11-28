@@ -277,12 +277,18 @@ reopening and erroneous-relation withdrawal need a separate lifecycle contract.
 ## Bounded intake conflict suggestions (Batch 4)
 
 `suggest_intake_conflicts` accepts one successful persisted statement occurrence,
-`limit` (default 20, maximum 100), `scan_limit` (default 250, maximum 1000), and an
+`limit` (default 20, maximum 100), `scan_limit` (default 1000, maximum 1000), and an
 optional six-field `basis`. The output contract is
-`intake-conflict-suggestions/v1`. It scans source/derived claims in canonical-ID
-order at one read-only repeatable-read cut. It reports scanned, matched and
-returned counts, scan/result truncation, relation and slot bounds, lexical
-truncation, available object/anchor/slot basis and store/revision.
+`intake-conflict-suggestions/v2`. At one read-only repeatable-read cut it selects
+admitted source/derived claims per match route (`routed-candidate-selection/v1`):
+lexical overlap, same external object and same declared slot each keep at most
+`scan_limit` claims, and direct relations add their endpoints. Lexical selection
+keeps the claims sharing the most countable terms (terms without hiragana),
+then canonical ID. The existing matcher
+then evaluates the union. It reports the selected (`scanned_claims`), matched and
+returned counts, each route's selected count and truncation, scan/result
+truncation, relation and slot bounds, lexical truncation, available
+object/anchor/slot basis and store/revision.
 
 Candidates include exact claim/proposal/source coordinates, original statement,
 external identity and each matching basis. Object matching requires all four
@@ -294,10 +300,35 @@ contradicts/supersedes edges of an admitted input, including direction and
 provenance. Pending inputs have no relation anchor. No transitive clique is built.
 
 Lexical matching uses lowercase words and Han bigrams, at most 256 distinct terms
-per statement and at least two shared terms. Ranking prioritizes direct relations,
-slot, object, then shared terms; it is not truth confidence. A bounded prefix can
-miss relevant later claims, other records, omitted extraction and external
-revisions. RLS/inaccessible query failure is an error rather than an empty result.
+per statement and at least two counted shared terms. The counting rule
+(`lexical_count_rule: structural-term-count/v1`) uses no word list: terms
+containing hiragana (Japanese particles and inflection) do not count, and
+overlapping bigrams of one word count once, so 提款卡 (提款, 款卡) is one term
+while 詐騙 and 電話 are two. `shared_terms` still lists every shared term and
+`counted_terms` gives the counted number. A rule that adds word lists needs a
+new label. Ranking prioritizes direct relations, slot, object, then counted
+shared terms; it is not truth confidence. A truncated route can
+miss relevant claims, and other records, omitted extraction and external
+revisions are not searched. The SQL lexical route counts only countable query
+terms and does not merge overlapping bigrams, so its count is never below the
+matcher's; selection order under truncation can therefore differ slightly from
+the final ranking. The SQL lexical route splits and case-folds text
+with the same Unicode tables as the Go matcher, independent of the database
+collation. `lexical_candidates_truncated` counts route-selected
+claims whose own vocabulary exceeded 256 terms (v1 counted every scanned claim).
+The SQL route compares uncapped claim text, so such a claim can be selected and
+still fail the capped matcher, exactly as it did under v1. RLS/inaccessible query failure is an error rather than an empty result.
+
+`pending_suggestions` separately lists other pending statement proposals from
+successful source extraction (the source-statement test of migration 51),
+excluding the input occurrence. Lexical overlap and same external object each
+select at most `scan_limit` proposals, by the same SQL term split and ordering;
+there is no slot or relation route, because pending proposals have neither. The
+same matcher and ranking apply, at most `limit` are returned, and
+`pending_coverage` reports selected, matched and returned counts and
+truncation. These are unreviewed candidates, not evidence. Rejected,
+audit-only, admitted and repository proposals are not listed, and a decision on
+the input proposal decides none of them.
 No suggestions is never proof of no conflict. Suggestions do not create any
 proposal, relation, admission, withdrawal, source assessment or supersession;
 an independent exact human review remains necessary for every relation decision.

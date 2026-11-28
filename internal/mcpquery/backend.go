@@ -71,7 +71,7 @@ func queryTools() []mcpstdio.Tool {
 		{
 			Name:        evidencequerymcp.ToolListEvidenceRecords,
 			Title:       "List Evidence Records",
-			Description: "List bounded proposal evidence records by exact source and lifecycle filters.",
+			Description: "List bounded proposal evidence records by exact source and lifecycle filters. Only records with admitted_evidence=true are admitted evidence; rejected and audit_only records are declined proposals that carry the recorded decision reason. Pending source candidates are excluded unless admission_outcome requests them.",
 			InputSchema: listEvidenceRecordsSchema(),
 			Annotations: mcpstdio.Annotations{
 				ReadOnlyHint:    &readOnly,
@@ -82,7 +82,7 @@ func queryTools() []mcpstdio.Tool {
 		{
 			Name:        evidencequerymcp.ToolSearchEvidenceRecords,
 			Title:       "Search Evidence Records",
-			Description: "Run one exact bounded lexical lookup over persisted proposal statements and return complete grounded records.",
+			Description: "Run one exact bounded lexical lookup over persisted proposal statements and return complete grounded records. Only records with admitted_evidence=true are admitted evidence; rejected and audit_only records are declined proposals that carry the recorded decision reason. Pending source candidates are excluded unless admission_outcome requests them.",
 			InputSchema: searchEvidenceRecordsSchema(),
 			Annotations: mcpstdio.Annotations{
 				ReadOnlyHint:    &readOnly,
@@ -93,7 +93,7 @@ func queryTools() []mcpstdio.Tool {
 		{
 			Name:        evidencequerymcp.ToolGetGroundedEvidenceBrief,
 			Title:       "Get Grounded Evidence Brief",
-			Description: "Compile one information need through bounded deterministic lexical recovery and return a self-contained evidence-only brief with authoritative query provenance.",
+			Description: "Compile one information need through bounded deterministic lexical recovery and return a self-contained evidence-only brief with authoritative query provenance. Only records with admitted_evidence=true are admitted evidence; rejected and audit_only records are declined proposals that carry the recorded decision reason. Pending source candidates are excluded unless admission_outcome requests them.",
 			InputSchema: groundedEvidenceBriefSchema(),
 			Annotations: mcpstdio.Annotations{
 				ReadOnlyHint:    &readOnly,
@@ -271,7 +271,7 @@ func listEvidenceRecordsSchema() map[string]any {
 		"source_generation_id":   stringSchema("Optional exact repository source generation ID with generation: prefix."),
 		"source_id":              stringSchema("Optional exact source ID for source-snapshot records."),
 		"source_version":         stringSchema("Optional exact source version for source-snapshot records."),
-		"admission_outcome":      stringSchema("Optional lifecycle filter: pending, rejected, audit_only, or admitted."),
+		"admission_outcome":      stringSchema("Optional admission filter: not_pending, all, pending, rejected, audit_only, or admitted. Omitted means not_pending: unreviewed pending candidates extracted from sources are excluded because they are not evidence; repository proposals remain and follow lifecycle_scope. Request source candidates only with pending or all."),
 		"lifecycle_scope":        enumStringSchema("Optional repository lifecycle scope. Defaults to active, or all with an exact source generation.", "active", "historical", "all"),
 		"limit":                  integerSchema("Optional result limit. Defaults to 20; maximum 100."),
 	}, nil)

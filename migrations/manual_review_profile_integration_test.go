@@ -28,7 +28,7 @@ func TestIntegrationManualReviewProfileReadiness(t *testing.T) {
 	if _, err := ApplyUp(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 62 || status.LatestMigration != manualReviewProfileMigration {
+	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 63 || status.LatestMigration != englishAllWordsMigration {
 		t.Fatalf("manual profile migration62 readiness = %+v, %v", status, err)
 	}
 	controls := make(map[string]string, len(manualReviewProfileFunctions)+len(manualReviewProfileTriggers)+len(manualReviewProfileConstraints)+4)
@@ -371,6 +371,7 @@ func manualProfileDownSQL(t *testing.T) string {
 
 func rollbackManualReviewProfileMigrationForTest(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 	t.Helper()
+	rollbackEnglishAllWordsMigrationForTest(t, ctx, pool)
 	// Product references predates this prerequisite and is not rolled back.
 	if _, err := pool.Exec(ctx, manualProfileDownSQL(t)); err != nil {
 		t.Fatalf("apply manual profile migration62 down: %v", err)

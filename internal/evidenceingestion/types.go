@@ -174,10 +174,14 @@ const (
 	batchStatusCompleted = "completed"
 	batchStatusFailed    = "failed"
 
-	admissionOutcomePending   = "pending"
-	admissionOutcomeRejected  = ProposalDispositionRejected
-	admissionOutcomeAuditOnly = ProposalDispositionAuditOnly
-	admissionOutcomeAdmitted  = "admitted"
+	admissionOutcomePending = "pending"
+	// ProposalAdmissionOutcomeNotPending excludes unreviewed pending candidates
+	// extracted from sources. Repository proposals stay visible; their
+	// lifecycle scope governs them.
+	ProposalAdmissionOutcomeNotPending = "not_pending"
+	admissionOutcomeRejected           = ProposalDispositionRejected
+	admissionOutcomeAuditOnly          = ProposalDispositionAuditOnly
+	admissionOutcomeAdmitted           = "admitted"
 )
 
 // ManualTextInput is the legacy source input shared by manual text, code-file, and connector-text intake.
@@ -808,6 +812,7 @@ type ProposalQueryResult struct {
 	ManualReviewProfile        *ManualReviewProfileBinding `json:"ManualReviewProfile,omitempty"`
 	UseState                   *EvidenceUseProjection      `json:"use_state,omitempty"`
 	EndpointDisposition        *EndpointDispositionReceipt `json:"endpoint_disposition,omitempty"`
+	Decision                   *ProposalDecision           `json:"decision,omitempty"`
 	ProposalOccurrenceID       string
 	ProposalLocalID            string
 	ProposalFingerprint        string
@@ -842,6 +847,14 @@ type ProposalQueryResult struct {
 	SourceGeneration           *RepositorySourceGeneration
 	SourceGenerationActive     bool
 	RepositoryLifecycle        *RepositoryProposalLifecycle
+}
+
+// ProposalDecision is the recorded human decision on a rejected or audit-only
+// proposal. Such a proposal is not admitted evidence.
+type ProposalDecision struct {
+	AdmissionDecisionID string `json:"admission_decision_id"`
+	DecisionBy          string `json:"decision_by"`
+	DecisionReason      string `json:"decision_reason"`
 }
 
 // ProposalListInput is the bounded read-only filter for proposal records.

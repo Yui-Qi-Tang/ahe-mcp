@@ -1782,6 +1782,13 @@ func mockQueryRow(_ context.Context, db *mockSQLDB, query string, args ...any) s
 			return mockRow{err: err}
 		}
 		return mockRow{values: values}
+	case strings.Contains(query, "SELECT admission_decision_id, decision_by, decision_reason FROM admission_decisions"):
+		for id, decision := range db.admissionDecisions {
+			if decision.proposalOccurrence == args[0].(string) {
+				return mockRow{values: []any{id, decision.decisionBy, decision.decisionReason}}
+			}
+		}
+		return mockRow{err: pgx.ErrNoRows}
 	case strings.Contains(query, "FROM admission_decisions"):
 		for id, decision := range db.admissionDecisions {
 			if decision.proposalOccurrence != args[0].(string) {

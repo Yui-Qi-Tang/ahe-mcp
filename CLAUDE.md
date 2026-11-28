@@ -281,7 +281,7 @@ omissions are not an empty search. A bundled getter failure yields no complete
 new review. See [delivery contracts](docs/QUERY_DELIVERY.md).
 For review types without this field, use the separately authorized
 `suggest_intake_conflicts` on each statement endpoint/parent origin occurrence.
-The scan is bounded (at most 1000 claims, no pagination). Show the candidates,
+Selection is bounded (at most 1000 claims per match route, no pagination). Show the candidates,
 an explicit empty result or the failure, with coverage and truncation limits;
 never report a failure as zero candidates. Whether to proceed after a failed or
 truncated check is the human's decision. The intake tool

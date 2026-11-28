@@ -34,6 +34,15 @@ const (
 	EvidenceQueryNormalizerExperimentalHanV1 = "postgresql-simple-english-han-literal-v1"
 	// EvidenceQueryNormalizerExperimentalMultisurfaceV1 identifies dictionary-free Han bigrams and English lexemes.
 	EvidenceQueryNormalizerExperimentalMultisurfaceV1 = "unicode-han-bigram-postgresql-english-v1"
+	// EvidenceQueryNormalizerRecoveryV2 replaces PostgreSQL english with
+	// ahe_english_all_words, which stems but keeps every word, including not,
+	// only, before, after and should.
+	EvidenceQueryNormalizerRecoveryV2 = "postgresql-simple-english-all-words-v1"
+	// EvidenceQueryNormalizerExperimentalHanV2 is ExperimentalHanV1 over RecoveryV2.
+	EvidenceQueryNormalizerExperimentalHanV2 = "postgresql-simple-english-all-words-han-literal-v1"
+	// EvidenceQueryNormalizerExperimentalMultisurfaceV2 is ExperimentalMultisurfaceV1
+	// with ahe_english_all_words lexemes.
+	EvidenceQueryNormalizerExperimentalMultisurfaceV2 = "unicode-han-bigram-postgresql-english-all-words-v1"
 	// EvidenceQuerySearchSurfaceProposalStatement is the sole legacy/default text search surface.
 	EvidenceQuerySearchSurfaceProposalStatement = "proposal_occurrences.statement_text"
 	// EvidenceQuerySearchSurfaceIdentitySource is the full bounded manual identity view, not proposal refs.
@@ -179,3 +188,7 @@ type ProposalSearchQueryResult struct {
 	Matches   []ProposalSearchResult
 	Execution EvidenceQueryExecution
 }
+
+// englishTextSearchConfig is the stemming configuration of the English stages
+// (migration 000063). It keeps stop words because they can change a claim.
+const englishTextSearchConfig = "ahe_english_all_words"

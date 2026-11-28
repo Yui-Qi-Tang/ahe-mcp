@@ -121,13 +121,16 @@ func executeGroundedEvidenceQuery(
 		return bounded, finished, nil
 	}
 
+	// The simple matches are not kept: ahe_english_all_words shares the parser
+	// and stems every word without stop words, so each simple match is also a
+	// morphology match. PostgreSQL english broke this for stop-word queries.
 	matches, err = queryEnglishMorphologyProposalSearchResults(ctx, db, searchInput, input.Limit+1)
 	if err != nil {
 		return nil, EvidenceQueryExecution{}, err
 	}
 	execution.Attempts = append(execution.Attempts, newEvidenceQueryAttempt(
 		EvidenceQueryStrategyEnglishMorphology,
-		"english",
+		englishTextSearchConfig,
 		compiled.englishQuery,
 		compiled.englishTerms,
 		len(matches),
@@ -145,7 +148,7 @@ func executeGroundedEvidenceQuery(
 		}
 		execution.Attempts = append(execution.Attempts, newEvidenceQueryAttempt(
 			EvidenceQueryStrategyEnglishRelaxation,
-			"english",
+			englishTextSearchConfig,
 			compiled.relaxedQuery,
 			compiled.englishTerms,
 			len(matches),
@@ -166,14 +169,14 @@ func compileEvidenceQuery(ctx context.Context, db sqlQueryer, query string) (com
 		SELECT
 			plainto_tsquery('simple', $1)::text,
 			tsvector_to_array(to_tsvector('simple', $1)),
-			plainto_tsquery('english', $1)::text,
-			tsvector_to_array(to_tsvector('english', $1)),
+			plainto_tsquery('ahe_english_all_words', $1)::text,
+			tsvector_to_array(to_tsvector('ahe_english_all_words', $1)),
 			COALESCE((
 				SELECT to_tsquery(
-					'english',
+					'ahe_english_all_words',
 					string_agg(quote_literal(lexeme), ' | ' ORDER BY lexeme)
 				)::text
-				FROM unnest(tsvector_to_array(to_tsvector('english', $1))) AS lexeme
+				FROM unnest(tsvector_to_array(to_tsvector('ahe_english_all_words', $1))) AS lexeme
 				HAVING count(*) >= 3
 			), '')
 	`, query).Scan(
@@ -198,7 +201,7 @@ func queryEnglishMorphologyProposalSearchResults(
 	rows, err := db.query(ctx, `
 		SELECT
 			po.proposal_occurrence_id,
-			ts_rank_cd(to_tsvector('english', po.statement_text), plainto_tsquery('english', $1))::double precision
+			ts_rank_cd(to_tsvector('ahe_english_all_words', po.statement_text), plainto_tsquery('ahe_english_all_words', $1))::double precision
 		FROM proposal_occurrences po
 		JOIN extraction_attempts ea ON ea.extraction_attempt_id = po.extraction_attempt_id
 		JOIN extraction_runs er ON er.extraction_run_id = ea.extraction_run_id
@@ -209,12 +212,12 @@ func queryEnglishMorphologyProposalSearchResults(
 			ON rsh.repo_id = rsg.repo_id
 			AND rsh.extractor_name = rsg.extractor_name
 			AND rsh.active_generation_id = rsg.source_generation_id
-		WHERE to_tsvector('english', po.statement_text) @@ plainto_tsquery('english', $1)
+		WHERE to_tsvector('ahe_english_all_words', po.statement_text) @@ plainto_tsquery('ahe_english_all_words', $1)
 			AND ($2 = '' OR ss.source_snapshot_id = $2)
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
 			AND ($5 = '' OR ss.source_version = $5)
-			AND ($6 = '' OR po.admission_outcome = $6)
+			AND ($6 = '' OR po.admission_outcome = $6 OR ($6 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($7 = '' OR rsg.source_generation_id = $7)
 			AND (
 				$8 = 'all'
@@ -222,7 +225,7 @@ func queryEnglishMorphologyProposalSearchResults(
 				OR ($8 = 'historical' AND er.repository_snapshot_id IS NOT NULL AND rsg.source_generation_id IS NOT NULL AND rsh.active_generation_id IS NULL)
 			)
 		ORDER BY
-			ts_rank_cd(to_tsvector('english', po.statement_text), plainto_tsquery('english', $1)) DESC,
+			ts_rank_cd(to_tsvector('ahe_english_all_words', po.statement_text), plainto_tsquery('ahe_english_all_words', $1)) DESC,
 			po.created_at DESC,
 			po.proposal_occurrence_id
 		LIMIT $9
@@ -252,12 +255,12 @@ func queryEnglishRelaxedProposalSearchResults(
 	rows, err := db.query(ctx, `
 		WITH query_terms AS (
 			SELECT lexeme
-			FROM unnest(tsvector_to_array(to_tsvector('english', $1))) AS lexeme
+			FROM unnest(tsvector_to_array(to_tsvector('ahe_english_all_words', $1))) AS lexeme
 		),
 		query_plan AS (
 			SELECT
 				count(*)::integer AS term_count,
-				to_tsquery('english', string_agg(quote_literal(lexeme), ' | ' ORDER BY lexeme)) AS relaxed_query
+				to_tsquery('ahe_english_all_words', string_agg(quote_literal(lexeme), ' | ' ORDER BY lexeme)) AS relaxed_query
 			FROM query_terms
 			HAVING count(*) >= 3
 		)
@@ -278,15 +281,15 @@ func queryEnglishRelaxedProposalSearchResults(
 		CROSS JOIN LATERAL (
 			SELECT count(*)::integer AS matched_term_count
 			FROM query_terms qt
-			WHERE qt.lexeme = ANY(tsvector_to_array(to_tsvector('english', po.statement_text)))
+			WHERE qt.lexeme = ANY(tsvector_to_array(to_tsvector('ahe_english_all_words', po.statement_text)))
 		) matched
-		WHERE to_tsvector('english', po.statement_text) @@ qp.relaxed_query
+		WHERE to_tsvector('ahe_english_all_words', po.statement_text) @@ qp.relaxed_query
 			AND matched.matched_term_count >= 2
 			AND ($2 = '' OR ss.source_snapshot_id = $2)
 			AND ($3 = '' OR rs.repository_snapshot_id = $3)
 			AND ($4 = '' OR ss.source_id = $4)
 			AND ($5 = '' OR ss.source_version = $5)
-			AND ($6 = '' OR po.admission_outcome = $6)
+			AND ($6 = '' OR po.admission_outcome = $6 OR ($6 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($7 = '' OR rsg.source_generation_id = $7)
 			AND (
 				$8 = 'all'
@@ -295,7 +298,7 @@ func queryEnglishRelaxedProposalSearchResults(
 			)
 		ORDER BY
 			matched.matched_term_count DESC,
-			ts_rank_cd(to_tsvector('english', po.statement_text), qp.relaxed_query) DESC,
+			ts_rank_cd(to_tsvector('ahe_english_all_words', po.statement_text), qp.relaxed_query) DESC,
 			po.created_at DESC,
 			po.proposal_occurrence_id
 		LIMIT $9
@@ -318,13 +321,13 @@ func queryEnglishRelaxedProposalSearchResults(
 
 func newEvidenceQueryExecution(query, mode string, filters ProposalListInput) EvidenceQueryExecution {
 	planVersion := EvidenceQueryPlanRecoveryV2
-	normalizerVersion := EvidenceQueryNormalizerRecoveryV1
+	normalizerVersion := EvidenceQueryNormalizerRecoveryV2
 	if mode == EvidenceQueryModeExactLexical {
 		planVersion = EvidenceQueryPlanExactV1
 		normalizerVersion = EvidenceQueryNormalizerSimpleV1
 	} else if mode == EvidenceQueryModeExperimentalHanRecoveryV1 {
 		planVersion = EvidenceQueryPlanExperimentalHanRecoveryV1
-		normalizerVersion = EvidenceQueryNormalizerExperimentalHanV1
+		normalizerVersion = EvidenceQueryNormalizerExperimentalHanV2
 	}
 	return EvidenceQueryExecution{
 		OriginalQuery:              query,

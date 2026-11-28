@@ -1283,6 +1283,11 @@ func getProposalByOccurrenceID(ctx context.Context, db sqlQueryer, occurrenceID 
 		return ProposalQueryResult{}, fmt.Errorf("querying proposal occurrence: %w", err)
 	}
 	if result.AdmissionOutcome == admissionOutcomeRejected || result.AdmissionOutcome == admissionOutcomeAuditOnly {
+		var decision ProposalDecision
+		if err := db.queryRow(ctx, `SELECT admission_decision_id, decision_by, decision_reason FROM admission_decisions WHERE proposal_occurrence_id=$1`, occurrenceID).Scan(&decision.AdmissionDecisionID, &decision.DecisionBy, &decision.DecisionReason); err != nil {
+			return ProposalQueryResult{}, fmt.Errorf("querying proposal decision: %w", err)
+		}
+		result.Decision = &decision
 		var bound bool
 		if err := db.queryRow(ctx, `SELECT EXISTS (SELECT 1 FROM endpoint_disposition_review_bindings WHERE proposal_occurrence_id=$1)`, occurrenceID).Scan(&bound); err != nil {
 			return ProposalQueryResult{}, err
@@ -1393,7 +1398,7 @@ func listProposalRecords(ctx context.Context, db sqlQueryer, input ProposalListI
 			AND ($2 = '' OR rs.repository_snapshot_id = $2)
 			AND ($3 = '' OR ss.source_id = $3)
 			AND ($4 = '' OR ss.source_version = $4)
-			AND ($5 = '' OR po.admission_outcome = $5)
+			AND ($5 = '' OR po.admission_outcome = $5 OR ($5 = 'not_pending' AND (po.admission_outcome <> 'pending' OR er.repository_snapshot_id IS NOT NULL)))
 			AND ($6 = '' OR rsg.source_generation_id = $6)
 			AND (
 				$7 = 'all'
@@ -1428,7 +1433,51 @@ func listProposalRecords(ctx context.Context, db sqlQueryer, input ProposalListI
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating proposal records: %w", err)
 	}
+	rows.Close()
+	if err := attachProposalDecisions(ctx, db, results); err != nil {
+		return nil, err
+	}
 	return results, nil
+}
+
+// attachProposalDecisions loads the recorded decision of every rejected or
+// audit-only result in one read.
+func attachProposalDecisions(ctx context.Context, db sqlQueryer, results []ProposalQueryResult) error {
+	byID := map[string]*ProposalQueryResult{}
+	for i := range results {
+		if results[i].AdmissionOutcome == admissionOutcomeRejected || results[i].AdmissionOutcome == admissionOutcomeAuditOnly {
+			byID[results[i].ProposalOccurrenceID] = &results[i]
+		}
+	}
+	if len(byID) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(byID))
+	for id := range byID {
+		ids = append(ids, id)
+	}
+	rows, err := db.query(ctx, `SELECT proposal_occurrence_id, admission_decision_id, decision_by, decision_reason FROM admission_decisions WHERE proposal_occurrence_id = ANY($1::text[])`, ids)
+	if err != nil {
+		return fmt.Errorf("querying proposal decisions: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var decision ProposalDecision
+		if err := rows.Scan(&id, &decision.AdmissionDecisionID, &decision.DecisionBy, &decision.DecisionReason); err != nil {
+			return fmt.Errorf("scanning proposal decision: %w", err)
+		}
+		byID[id].Decision = &decision
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterating proposal decisions: %w", err)
+	}
+	for id, result := range byID {
+		if result.Decision == nil {
+			return fmt.Errorf("proposal occurrence %s has outcome %s without a recorded decision", id, result.AdmissionOutcome)
+		}
+	}
+	return nil
 }
 
 func normalizeProposalListInput(input ProposalListInput) ProposalListInput {
@@ -1477,7 +1526,7 @@ func validateProposalListInput(input ProposalListInput) error {
 		return err
 	}
 	switch input.AdmissionOutcome {
-	case "", admissionOutcomePending, admissionOutcomeRejected, admissionOutcomeAuditOnly, admissionOutcomeAdmitted:
+	case "", admissionOutcomePending, admissionOutcomeRejected, admissionOutcomeAuditOnly, admissionOutcomeAdmitted, ProposalAdmissionOutcomeNotPending:
 		return nil
 	default:
 		return newDomainError(ErrorInvalidInput, "admission_outcome %q is not supported", input.AdmissionOutcome)

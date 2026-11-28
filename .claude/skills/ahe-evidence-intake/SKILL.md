@@ -239,21 +239,25 @@ Before asking for a decision, inspect and retain the getter's outer
 automatically include each reviewed statement and relevant statement ancestor.
 Show each target's candidates and all scan/return/byte limits. This is live,
 nonbinding advisory from the review's read snapshot, separate from the exact
-display/subject and absent from decision receipts. A replay display is historical;
+display/subject and absent from decision receipts. Each target's
+`pending_suggestions` lists other still-pending source statement proposals, for
+example from the same batch; show them apart from admitted `suggestions` and
+label them unreviewed. A replay display is historical;
 its outer advisory is a new observation. See
 [response contracts](../../../docs/QUERY_DELIVERY.md).
 
 For older getters or review types without that field, call the separately
 authorized `suggest_intake_conflicts` for each statement occurrence and retain
-each result, or report that the check is unavailable. The scan is bounded:
-it reads at most `scan_limit` claims (maximum 1000)
-in canonical-ID order, with no pagination, so it cannot cover a larger store.
-Use the largest supported `scan_limit`, and say that claims beyond it were not
-searched. Report one of three states for each occurrence, together with the
+each result, or report that the check is unavailable. Selection is bounded:
+each match route (lexical overlap, same object, same slot) keeps at most
+`scan_limit` claims (default and maximum 1000), with no pagination. Keep the
+default or largest `scan_limit`, and when a route reports truncation, say that claims beyond it were
+not evaluated. Report one of three states for each occurrence, together with the
 scan/return limits, truncation and other coverage fields:
 
 - candidates: the candidate claims with their match kinds and source
-  coordinates;
+  coordinates; list `pending_suggestions` separately as unreviewed proposals,
+  never as evidence;
 - no candidates within the reported limits;
 - check failed or unavailable (for example, the tool is not exposed in the
   current profile), with the error. Never report a failure as zero candidates.

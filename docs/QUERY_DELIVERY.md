@@ -46,6 +46,23 @@ policies. That scope is bounded to 10,000 nodes; this option does not promise a
 fixed response size for arbitrarily large relevant ancestry. Exact source/record content can itself be large. Before current use,
 recheck all declared bases with `check_current_evidence_plan` under the same policy.
 
+## Admission filter default and record status
+
+`search_evidence_records`, `list_evidence_records` and
+`get_grounded_evidence_brief` accept `admission_outcome` values `not_pending`,
+`all`, `pending`, `rejected`, `audit_only` and `admitted`. Omitted means
+`not_pending`: unreviewed pending candidates extracted from sources are left out.
+Repository proposals stay visible and follow `lifecycle_scope`, because their
+lifecycle is generation activation rather than admission. `all` restores every
+outcome. The applied value is echoed in `query_execution.filters` and in
+`recovery_options`.
+
+Every proposal record and brief match carries `admitted_evidence`, true only for
+admitted records. Rejected and audit-only records carry `decision`
+(`admission_decision_id`, `decision_by`, `decision_reason`). A decision reason can
+concern the extraction rather than the claim, so a declined record is not a
+statement that the claim is false or prohibited.
+
 ## Automatically delivered review candidates
 
 `get_source_claim_review` (transport contract `source-claim-review-mcp/v2`),
@@ -57,16 +74,32 @@ ancestry. Repository-code review returns `status: not_applicable`.
 The context is computed in the same read-only repeatable-read transaction as the
 review. It identifies the store, governance revision and PostgreSQL read snapshot.
 Every distinct target has its proposal/canonical coordinates, matching candidates
-and coverage. Existing matching/order is retained: direct relations, slot/object
-identity and lexical overlap. Each target scans at most 1,000 canonical claims and
-selects at most 20 candidates; other pending proposals are not searched. Complete
+and coverage. Matching and order are the same as `suggest_intake_conflicts`:
+direct relations, slot/object identity and lexical overlap, where lexical overlap needs two shared terms
+counted under `structural-term-count/v1` (no word list; hiragana terms do not
+count and overlapping bigrams of one word count once). Each target selects claims per match route
+(`routed-candidate-selection/v1`: at most 1,000 each for lexical overlap, same
+object and same slot, plus direct-relation endpoints) and returns at most 20
+candidates. Complete
 ancestry limits remain in force, with at most 65 advisory targets permitted.
+
+Each target also carries `pending_suggestions` and `pending_coverage`: other
+pending statement proposals from successful source extraction, selected by
+lexical overlap and same external object (at most 1,000 each) and ranked by the
+same matcher, at most 20 returned. They are unreviewed and not evidence; they
+have no slot or relation. Deciding the reviewed proposal decides none of them.
+Rejected, audit-only, admitted and repository proposals are not in this list.
+This closes the gap where two proposals reviewed from one batch would not see
+each other in admitted `suggestions`.
 
 The complete encoded advisory is at most 128 KiB. To fit, whole lowest-ranked
 candidates are removed from the most populated target first, with deterministic
-tie handling. Candidate text is never shortened. Each target retains
-`matched_claims` (inside its bounded scan), actual `returned_claims`, scan/return
-truncation and `byte_budget_omitted`, and the effective `return_limit`; `max_targets` and
+tie handling; every pending candidate is removed before any admitted one.
+Candidate text is never shortened. Each target retains
+`matched_claims` (among its route-selected claims), actual `returned_claims`, scan/return
+truncation and `byte_budget_omitted`, the pending counterparts
+`matched_proposals`, `returned_proposals` and `pending_byte_budget_omitted`, and
+the effective `return_limit`; `max_targets` and
 `max_bytes` state the total limits. `byte_budget_truncated` summarizes byte
 omissions. Zero returned candidates with omissions is not an empty search.
 
