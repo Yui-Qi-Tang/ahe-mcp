@@ -53,6 +53,17 @@ and what a consumer has to do.
   malformed rows outside the scope no longer fail the read. The response
   schema is unchanged. Tool descriptions now say "governance snapshot" instead
   of "whole-store snapshot".
+- `c1b455a`: conflict candidates are selected per match route instead of from
+  the first `scan_limit` canonical IDs. `suggest_intake_conflicts` returns
+  `contract: intake-conflict-suggestions/v2` (was `v1`) and the bundled review
+  advisory returns `review-conflict-candidates/v2` (was `v1`). Coverage adds
+  `selection_method`, `lexical_selected`, `lexical_truncated`,
+  `object_selected`, `object_truncated`, `slot_selected` and `slot_truncated`.
+  `scanned_claims` now counts route-selected claims instead of every scanned
+  claim, `scan_truncated` means a route was truncated, and
+  `lexical_candidates_truncated` counts only route-selected claims. Input
+  schemas and `scan_limit` bounds are unchanged; nothing is persisted with the
+  old labels. Consumers that compare the contract strings must accept `v2`.
 
 ### Changes
 
