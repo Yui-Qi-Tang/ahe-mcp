@@ -121,6 +121,9 @@ func executeGroundedEvidenceQuery(
 		return bounded, finished, nil
 	}
 
+	// The simple matches are not kept: ahe_english_all_words shares the parser
+	// and stems every word without stop words, so each simple match is also a
+	// morphology match. PostgreSQL english broke this for stop-word queries.
 	matches, err = queryEnglishMorphologyProposalSearchResults(ctx, db, searchInput, input.Limit+1)
 	if err != nil {
 		return nil, EvidenceQueryExecution{}, err

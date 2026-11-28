@@ -68,3 +68,38 @@ func TestIntegrationEnglishStagesKeepClaimShapingWords(t *testing.T) {
 		}
 	}
 }
+
+// An exact simple hit must survive recovery. With PostgreSQL english, a query
+// of only stop words compiled to an empty English query, so the morphology
+// stage found nothing and the simple hits were dropped. ahe_english_all_words
+// stems every word, so every simple match is also a morphology match.
+func TestIntegrationStopWordQueriesKeepSimpleHits(t *testing.T) {
+	ctx, pool := integrationPool(t)
+	statements := map[string]string{"done": "It is done.", "verse": "To be or not to be.", "agreed": "All of them agreed."}
+	ids := map[string]string{}
+	for name, statement := range statements {
+		got, err := evidenceingestion.IngestManualText(ctx, pool, evidenceingestion.ManualTextInput{SourceID: name, SourceVersion: "1", Raw: []byte(statement), RequestID: name},
+			evidenceingestion.FrozenExtractorOutput{Proposals: []evidenceingestion.ExtractorProposalOutput{{ProposalLocalID: "claim", StatementText: statement, EvidenceRefs: []string{"span:S1"}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[got.ProposalOccurrenceID] = name
+	}
+	server, err := NewServer(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for query, want := range map[string]string{"it is": "done", "to be or not to be": "verse", "all of them": "agreed"} {
+		brief, err := server.GetGroundedEvidenceBrief(ctx, GetGroundedEvidenceBriefRequest{Query: query, AdmissionOutcome: "all"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		execution := brief.QueryExecution
+		if len(execution.Attempts) < 2 || execution.Attempts[0].CandidateCount != 1 {
+			t.Fatalf("%q: simple attempt %+v", query, execution.Attempts)
+		}
+		if len(brief.Matches) != 1 || ids[brief.Matches[0].RecordRef.ID] != want || execution.CompletionReason != evidenceingestion.EvidenceQueryCompletionMorphologyCandidates {
+			t.Fatalf("%q: simple hit lost: %d matches, %s", query, len(brief.Matches), execution.CompletionReason)
+		}
+	}
+}
