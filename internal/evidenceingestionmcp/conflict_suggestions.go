@@ -35,7 +35,7 @@ func (s *Server) suggestIntakeConflicts(ctx context.Context, args json.RawMessag
 func ConflictSuggestionSchema() map[string]any {
 	text := func(n int) map[string]any { return map[string]any{"type": "string", "minLength": 1, "maxLength": n} }
 	return map[string]any{"type": "object", "additionalProperties": false, "required": []string{"proposal_occurrence_id"}, "properties": map[string]any{
-		"proposal_occurrence_id": text(512), "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 100}, "scan_limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 1000},
+		"proposal_occurrence_id": text(512), "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 100, "description": "Maximum returned candidates; default 20."}, "scan_limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 1000, "description": "Maximum claims each match route selects; default 1000."},
 		"basis": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"source_system", "source_namespace", "object_type", "object_id", "slot_kind", "slot_id"}, "properties": map[string]any{"source_system": text(64), "source_namespace": text(200), "object_type": text(100), "object_id": text(500), "slot_kind": text(100), "slot_id": text(500)}},
 	}}
 }

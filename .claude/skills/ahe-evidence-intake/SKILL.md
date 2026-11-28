@@ -247,8 +247,8 @@ For older getters or review types without that field, call the separately
 authorized `suggest_intake_conflicts` for each statement occurrence and retain
 each result, or report that the check is unavailable. Selection is bounded:
 each match route (lexical overlap, same object, same slot) keeps at most
-`scan_limit` claims (maximum 1000), with no pagination. Use the largest supported
-`scan_limit`, and when a route reports truncation, say that claims beyond it were
+`scan_limit` claims (default and maximum 1000), with no pagination. Keep the
+default or largest `scan_limit`, and when a route reports truncation, say that claims beyond it were
 not evaluated. Report one of three states for each occurrence, together with the
 scan/return limits, truncation and other coverage fields:
 

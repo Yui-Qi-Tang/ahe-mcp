@@ -277,7 +277,7 @@ reopening and erroneous-relation withdrawal need a separate lifecycle contract.
 ## Bounded intake conflict suggestions (Batch 4)
 
 `suggest_intake_conflicts` accepts one successful persisted statement occurrence,
-`limit` (default 20, maximum 100), `scan_limit` (default 250, maximum 1000), and an
+`limit` (default 20, maximum 100), `scan_limit` (default 1000, maximum 1000), and an
 optional six-field `basis`. The output contract is
 `intake-conflict-suggestions/v2`. At one read-only repeatable-read cut it selects
 admitted source/derived claims per match route (`routed-candidate-selection/v1`):

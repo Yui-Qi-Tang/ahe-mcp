@@ -104,7 +104,7 @@ func normalizeConflictSuggestionRequest(req ConflictSuggestionRequest) (Conflict
 		req.Limit = 20
 	}
 	if req.ScanLimit == 0 {
-		req.ScanLimit = 250
+		req.ScanLimit = conflictScanMax
 	}
 	if req.Limit < 1 || req.Limit > 100 || req.ScanLimit < 1 || req.ScanLimit > conflictScanMax {
 		return ConflictSuggestionRequest{}, newDomainError(ErrorInvalidInput, "limit must be 1..100 and scan_limit 1..1000")

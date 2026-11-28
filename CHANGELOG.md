@@ -64,6 +64,13 @@ and what a consumer has to do.
   `lexical_candidates_truncated` counts only route-selected claims. Input
   schemas and `scan_limit` bounds are unchanged; nothing is persisted with the
   old labels. Consumers that compare the contract strings must accept `v2`.
+- `suggest_intake_conflicts` defaults `scan_limit` to 1000 (was 250), the same
+  bound the bundled review advisory uses. Since `c1b455a` the lexical route scans
+  every claim regardless of `scan_limit`, which only bounds how many claims each
+  route selects, so the lower default saved no work. `limit` and `scan_limit`
+  now have descriptions stating their defaults, so consumers that pin exact
+  input-schema bytes must re-pin this tool. Send `scan_limit` explicitly to keep
+  the old bound.
 - Query admission filter default: `search_evidence_records`,
   `list_evidence_records` and `get_grounded_evidence_brief` without
   `admission_outcome` now return `not_pending` (was every outcome): pending

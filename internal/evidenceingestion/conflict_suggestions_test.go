@@ -35,3 +35,13 @@ func TestConflictLexicalBoundsAndHan(t *testing.T) {
 		t.Fatal("unbounded lexical vocabulary")
 	}
 }
+
+func TestConflictSuggestionRequestDefaults(t *testing.T) {
+	got, err := normalizeConflictSuggestionRequest(ConflictSuggestionRequest{ProposalOccurrenceID: "occ:synthetic"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Limit != 20 || got.ScanLimit != 1000 {
+		t.Fatalf("defaults limit=%d scan_limit=%d, want 20 and 1000", got.Limit, got.ScanLimit)
+	}
+}
