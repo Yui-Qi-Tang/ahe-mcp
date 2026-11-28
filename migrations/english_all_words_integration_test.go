@@ -26,7 +26,8 @@ func rollbackEnglishAllWordsMigrationForTest(t *testing.T, ctx context.Context, 
 	}
 }
 
-// Migration 63 keeps English stop words and rolls back cleanly.
+// Migration 63 keeps English stop words, replaces the english statement index
+// and rolls back cleanly.
 func TestIntegrationEnglishAllWordsMigrationRoundTrip(t *testing.T) {
 	ctx, pool := migrationTestPool(t)
 	if _, err := ApplyUp(ctx, pool); err != nil {
@@ -45,7 +46,18 @@ func TestIntegrationEnglishAllWordsMigrationRoundTrip(t *testing.T) {
 			t.Fatalf("lexemes %v", lexemes)
 		}
 	}
+	assertEnglishIndexes := func(oldWant, newWant bool) {
+		t.Helper()
+		for name, want := range map[string]bool{"proposal_occurrences_statement_english_search_idx": oldWant, "proposal_occurrences_statement_english_all_words_search_idx": newWant} {
+			var exists bool
+			if err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, name).Scan(&exists); err != nil || exists != want {
+				t.Fatalf("index %s exists=%v, want %v (%v)", name, exists, want, err)
+			}
+		}
+	}
+	assertEnglishIndexes(false, true)
 	rollbackEnglishAllWordsMigrationForTest(t, ctx, pool)
+	assertEnglishIndexes(true, false)
 	var configs int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_ts_config WHERE cfgname='ahe_english_all_words'`).Scan(&configs); err != nil || configs != 0 {
 		t.Fatalf("configuration left after down: %d %v", configs, err)

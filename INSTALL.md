@@ -746,8 +746,9 @@ schema-49 installation is **not** a binary-only replacement: migrations 50–53 
 Core record and consistency-history tables. From schema 49, all profiles need
 SELECT on eleven new tables; from schema 52, five new diagnostic tables. Refresh
 the authorized core-records writer grants as well. Migration 63 adds only the
-`ahe_english_all_words` text search configuration and its statement index; it
-needs no server file and no grant change.
+`ahe_english_all_words` text search configuration and its statement index, and
+drops the unused `english` statement index; it needs no server file and no
+grant change.
 
 For a separately authorized upgrade, protect a backup, stop serving processes,
 record old/new commits, apply the product's `ahe-migrate`, and refresh the same

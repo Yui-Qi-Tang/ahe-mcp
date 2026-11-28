@@ -1277,7 +1277,7 @@ func TestIntegrationApplyUpBootstrapsLegacyBaseline(t *testing.T) {
 	assertMigrationIndexExists(t, ctx, pool, "repository_delta_extractions_base_generation_idx")
 	assertMigrationIndexExists(t, ctx, pool, "proposal_occurrences_statement_search_idx")
 	assertMigrationIndexExists(t, ctx, pool, "detective_mcp_read_collection_cycles_one_running_idx")
-	assertMigrationIndexExists(t, ctx, pool, "proposal_occurrences_statement_english_search_idx")
+	assertMigrationIndexExists(t, ctx, pool, "proposal_occurrences_statement_english_all_words_search_idx")
 	assertMigrationIndexExists(t, ctx, pool, "proposal_occurrences_relation_caller_symbol_idx")
 	assertMigrationIndexExists(t, ctx, pool, "proposal_occurrences_relation_target_symbol_idx")
 	assertMigrationIndexExists(t, ctx, pool, "canonical_graph_edges_from_relation_idx")

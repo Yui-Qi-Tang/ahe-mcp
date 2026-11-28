@@ -79,7 +79,8 @@ and what a consumer has to do.
   ahe_english_all_words` instead of `english`. Query plan labels are unchanged
   because the stage logic is unchanged. `get_query_contract` now reports
   `expected_migration` 000063, so pinned contract bytes change. No grant or
-  server file is needed.
+  server file is needed. The migration also drops the now unused
+  `proposal_occurrences_statement_english_search_idx`.
 - `suggest_intake_conflicts` defaults `scan_limit` to 1000 (was 250), the same
   bound the bundled review advisory uses. Since `c1b455a` the lexical route scans
   every claim regardless of `scan_limit`, which only bounds how many claims each

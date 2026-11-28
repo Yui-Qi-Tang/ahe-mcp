@@ -13,3 +13,6 @@ ALTER TEXT SEARCH CONFIGURATION ahe_english_all_words
 CREATE INDEX proposal_occurrences_statement_english_all_words_search_idx
     ON proposal_occurrences
     USING GIN (to_tsvector('ahe_english_all_words', statement_text));
+
+-- No query uses PostgreSQL english any more; stop maintaining its index.
+DROP INDEX proposal_occurrences_statement_english_search_idx;
