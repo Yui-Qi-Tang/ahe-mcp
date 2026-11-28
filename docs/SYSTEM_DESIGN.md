@@ -201,7 +201,7 @@ URLs, provider links and manual-review-profile admission are not supported.
 Product migrations 47–48 preserve the product's existing ordinary and
 Supersession authority contracts while adding these independent receipts.
 Startup verifies receipt columns, constraints, guarded functions and triggers.
-Current role policy v11 retains relation-reviewer INSERT only on the edge and
+Current role policy v12 retains relation-reviewer INSERT only on the edge and
 two receipt tables. Its bounded governance helper lets references take the fence
 before endpoint/origin-proposal FK locks; it grants no direct head or node UPDATE.
 Trusted role credentials still do not authenticate a human conversation.
@@ -589,8 +589,8 @@ integrity checks without adding tables or changing policy v7. Configuration
 writes and workers use separate locks, allowing a new version during solving.
 The native worker applies an explicit currentness policy,
 localizes one contradictory condition set and recomputes changed snapshots.
-The current `ahe-consistency-worker` command requires explicit startup, schema 60
-and database role policy v11. Query exposes five consistency read tools;
+The current `ahe-consistency-worker` command requires explicit startup, schema 63
+and database role policy v12. Query exposes five consistency read tools;
 core-records appends watch configuration
 with a launcher-bound recorder. Neither endpoint executes semantic extraction or
 admission. See [product operation](CONSISTENCY.md) and
@@ -741,7 +741,7 @@ schema, not row-level tenant isolation. Reviewer table ACLs still permit trusted
 ACLs alone do not prove that all direct SQL passes exact review. DB owners/superusers
 remain within the trusted operations boundary.
 
-MCP has its own migration ledger, currently through 60, and requires role policy v11.
+MCP has its own migration ledger, currently through 63, and requires role policy v12.
 Same-numbered migrations from another Core repository cannot be applied directly.
 Migration/runtime checks cover names,
 checksums and protected schema objects. Failures do not automatically delete data or

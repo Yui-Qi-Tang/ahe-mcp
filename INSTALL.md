@@ -15,7 +15,7 @@ is 62. Query/intake/source-reviewer inventories are 29/6/3. Separate
 `contradiction-reviewer` each expose 2 tools; the independent
 `historical-derivation-reviewer` also exposes 2 tools; `withdrawal-reviewer` and
 `source-assessment-reviewer` each expose 4 tools. `core-records` exposes six
-record/configuration tools. The full migration chain through 62 and role policy
+record/configuration tools. The full migration chain through 63 and role policy
 v12 are required. Do not perform a
 binary-only replacement against an older schema or reuse source-review
 credentials for endpoint/relation writes.
@@ -314,7 +314,7 @@ transferred to a different process/visibility cut.
 
 These are separately provisioned profiles, not extra source-reviewer tools.
 These profiles were introduced in migration 49; the current build requires the
-full migration chain through 62 and role policy v12. Provision or upgrade and
+full migration chain through 63 and role policy v12. Provision or upgrade and
 verify matching roles with the operator workflow above.
 For fresh installations, provision distinct fresh
 pairs for the new installation and verify each one, rather than rerunning
@@ -768,8 +768,8 @@ pair, then verify every serving login. Coordinate all role administration while
 services are stopped; concurrent privileged role deletion/recreation is outside
 this operator contract. Repository validation does not deploy this upgrade.
 
-From schema 60 / policy v11, apply migrations 61–62 and upgrade every existing
-role: all profiles gain SELECT on the historical-review and manual-profile tables;
+From schema 60 / policy v11, apply migrations 61–63 and upgrade every existing
+role (migration 63 itself needs no grant change): all profiles gain SELECT on the historical-review and manual-profile tables;
 intake alone gains INSERT on the manual-profile table. Provision the historical
 reviewer separately. The new inventory has 102 Query tables. Stop old serving
 readers/writers/workers and supervisor restart, drain their sessions and prevent

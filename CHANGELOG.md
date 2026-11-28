@@ -74,9 +74,9 @@ and what a consumer has to do.
   terms: terms containing hiragana do not count, and overlapping Han bigrams of
   one word count once, so a single shared word such as 提款卡 no longer matches.
   No word list is used. `lexical_overlap` matches add `counted_terms`, both
-  coverages add `lexical_count_rule`, and ranking uses the counted number. On
-  6,328 recorded fraud-lab conflict checks this drops about 20% of lexical-only
-  candidates.
+  coverages add `lexical_count_rule`, and ranking uses the counted number. On a
+  private multilingual sample of 6,328 recorded conflict checks (not included
+  in this repository) this drops about 20% of lexical-only candidates.
 - Migration 63 (schema 63): the English query stages (deterministic recovery
   morphology and relaxation, the experimental Han baseline and multisurface
   English lexemes) use `ahe_english_all_words`, English stemming that keeps

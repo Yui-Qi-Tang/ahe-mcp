@@ -283,7 +283,8 @@ optional six-field `basis`. The output contract is
 admitted source/derived claims per match route (`routed-candidate-selection/v1`):
 lexical overlap, same external object and same declared slot each keep at most
 `scan_limit` claims, and direct relations add their endpoints. Lexical selection
-keeps the claims sharing the most terms, then canonical ID. The existing matcher
+keeps the claims sharing the most countable terms (terms without hiragana),
+then canonical ID. The existing matcher
 then evaluates the union. It reports the selected (`scanned_claims`), matched and
 returned counts, each route's selected count and truncation, scan/result
 truncation, relation and slot bounds, lexical truncation, available
