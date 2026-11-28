@@ -24,10 +24,13 @@ type ConflictSuggestionRequest struct {
 	ScanLimit int                       `json:"scan_limit,omitempty"`
 }
 type ConflictMatch struct {
-	Kind        string                  `json:"kind"`
-	Basis       map[string]string       `json:"basis,omitempty"`
-	SharedTerms []string                `json:"shared_terms,omitempty"`
-	Edge        *ConflictSuggestionEdge `json:"edge,omitempty"`
+	Kind        string            `json:"kind"`
+	Basis       map[string]string `json:"basis,omitempty"`
+	SharedTerms []string          `json:"shared_terms,omitempty"`
+	// CountedTerms is how many shared terms count toward the threshold under
+	// ConflictLexicalCountStructuralV1.
+	CountedTerms int                     `json:"counted_terms,omitempty"`
+	Edge         *ConflictSuggestionEdge `json:"edge,omitempty"`
 }
 type ConflictSuggestionEdge struct {
 	ID         string          `json:"id"`
@@ -66,6 +69,7 @@ type ConflictSuggestionCoverage struct {
 	ObjectTruncated            bool   `json:"object_truncated"`
 	SlotSelected               int    `json:"slot_selected"`
 	SlotTruncated              bool   `json:"slot_truncated"`
+	LexicalCountRule           string `json:"lexical_count_rule"`
 }
 
 // PendingConflictSuggestion is another unreviewed source statement proposal.
@@ -93,6 +97,7 @@ type PendingConflictCoverage struct {
 	ReturnedProposals          int    `json:"returned_proposals"`
 	ResultsTruncated           bool   `json:"results_truncated"`
 	LexicalCandidatesTruncated int    `json:"lexical_candidates_truncated"`
+	LexicalCountRule           string `json:"lexical_count_rule"`
 }
 
 type ConflictSuggestionResult struct {
@@ -160,7 +165,7 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 		if p.ProposalKind != ProposalKindStatement || p.ExtractionAttemptStatus != attemptStatusSucceeded {
 			return newDomainError(ErrorInvalidInput, "successful grounded statement proposal required")
 		}
-		out = ConflictSuggestionResult{Contract: ConflictSuggestionsV2, Proposal: p, Suggestions: []ConflictSuggestion{}, Coverage: ConflictSuggestionCoverage{ScanLimit: req.ScanLimit, SlotBasis: "unavailable"}, PendingSuggestions: []PendingConflictSuggestion{}, PendingCoverage: PendingConflictCoverage{ScanLimit: req.ScanLimit}, Limitations: []string{"Suggestions are candidates for independent human review, not contradiction verdicts or current-use clearance. Lexical overlap does not prove incompatibility. No suggestions is not proof of no conflict.", "suggestions and coverage cover admitted source_claim and derived_claim nodes only. Candidates are selected per route (lexical overlap, same external object, same declared slot, direct relation); each of the first three routes keeps at most scan_limit claims and reports truncation, and lexical selection keeps the claims sharing the most terms. Repositories, inaccessible data and external/provider revisions are not searched. Query failure is an error, never an empty successful result.", "pending_suggestions lists other pending statement proposals from successful source extraction: unreviewed candidates, not evidence. They are selected by lexical overlap and same external object only (no slot or relation), each route keeping at most scan_limit proposals, and at most limit are returned; pending_coverage reports their counts and truncation. Rejected, audit-only, admitted and repository proposals are not in this list. A decision on this proposal decides none of them.", "Object matching requires four exact non-placeholder external identity fields. Slot matching uses recorded lineage membership or an explicitly caller-declared six-field hint; the hint does not bind a pending claim to that slot. Relations are actual direct edges of this proposal's admitted node only; pending proposals have no relation anchor. No component-to-clique inference.", "Lexical matching uses at most 256 distinct lowercase words/Han bigrams per statement and requires two shared terms. lexical_candidates_truncated counts selected candidates whose vocabulary exceeded that cap. Ordering prioritizes direct relation, slot, object and overlap; it is not truth confidence. This tool creates no proposal, decision, edge, withdrawal or supersession."}}
+		out = ConflictSuggestionResult{Contract: ConflictSuggestionsV2, Proposal: p, Suggestions: []ConflictSuggestion{}, Coverage: ConflictSuggestionCoverage{ScanLimit: req.ScanLimit, SlotBasis: "unavailable", LexicalCountRule: ConflictLexicalCountStructuralV1}, PendingSuggestions: []PendingConflictSuggestion{}, PendingCoverage: PendingConflictCoverage{ScanLimit: req.ScanLimit, LexicalCountRule: ConflictLexicalCountStructuralV1}, Limitations: []string{"Suggestions are candidates for independent human review, not contradiction verdicts or current-use clearance. Lexical overlap does not prove incompatibility. No suggestions is not proof of no conflict.", "suggestions and coverage cover admitted source_claim and derived_claim nodes only. Candidates are selected per route (lexical overlap, same external object, same declared slot, direct relation); each of the first three routes keeps at most scan_limit claims and reports truncation, and lexical selection keeps the claims sharing the most terms. Repositories, inaccessible data and external/provider revisions are not searched. Query failure is an error, never an empty successful result.", "pending_suggestions lists other pending statement proposals from successful source extraction: unreviewed candidates, not evidence. They are selected by lexical overlap and same external object only (no slot or relation), each route keeping at most scan_limit proposals, and at most limit are returned; pending_coverage reports their counts and truncation. Rejected, audit-only, admitted and repository proposals are not in this list. A decision on this proposal decides none of them.", "Object matching requires four exact non-placeholder external identity fields. Slot matching uses recorded lineage membership or an explicitly caller-declared six-field hint; the hint does not bind a pending claim to that slot. Relations are actual direct edges of this proposal's admitted node only; pending proposals have no relation anchor. No component-to-clique inference.", "Lexical matching uses at most 256 distinct lowercase words/Han bigrams per statement and requires two counted shared terms (lexical_count_rule): terms containing hiragana do not count, and overlapping bigrams of one word count once, so 提款卡 is one term; shared_terms still lists every shared term. No word list is applied. lexical_candidates_truncated counts selected candidates whose vocabulary exceeded that cap. Ordering prioritizes direct relation, slot, object and overlap; it is not truth confidence. This tool creates no proposal, decision, edge, withdrawal or supersession."}}
 		if err = tx.queryRow(ctx, `SELECT store_id,revision FROM evidence_governance_head WHERE singleton`).Scan(&out.StoreID, &out.GovernanceRevision); err != nil {
 			return err
 		}
@@ -274,9 +279,9 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 				}
 			}
 			slices.Sort(shared)
-			if len(shared) >= 2 {
-				c.Matches = append(c.Matches, ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared})
-				score += min(len(shared), 20)
+			if n := conflictSharedCount(p.StatementText, terms, ct); n >= 2 {
+				c.Matches = append(c.Matches, ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared, CountedTerms: n})
+				score += min(n, 20)
 			}
 			if len(c.Matches) > 0 {
 				out.Suggestions = append(out.Suggestions, c)
@@ -295,7 +300,7 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 			out.Suggestions = out.Suggestions[:req.Limit]
 		}
 		out.Coverage.ReturnedClaims = len(out.Suggestions)
-		out.PendingSuggestions, err = loadPendingConflictSuggestions(ctx, tx, p.ProposalOccurrenceID, terms, obj, objectOK, req, &out.PendingCoverage)
+		out.PendingSuggestions, err = loadPendingConflictSuggestions(ctx, tx, p.ProposalOccurrenceID, p.StatementText, terms, obj, objectOK, req, &out.PendingCoverage)
 		return err
 	}()
 	return out, err
@@ -327,28 +332,75 @@ func sameConflictObject(a, b map[string]string) bool {
 func conflictTerms(text string) (map[string]bool, bool) {
 	terms := map[string]bool{}
 	cut := false
-	add := func(s string) {
+	conflictTermOccurrences(text, func(s string, _ int) {
 		if len(terms) >= 256 && !terms[s] {
 			cut = true
 			return
 		}
 		terms[s] = true
-	}
-	for _, word := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		runes := []rune(word)
-		han := false
-		for _, r := range runes {
-			han = han || unicode.Is(unicode.Han, r)
-		}
-		if han {
-			for i := 0; i+1 < len(runes); i++ {
-				add(string(runes[i : i+2]))
-			}
-		} else if len(runes) >= 2 {
-			add(word)
-		}
-	}
+	})
 	return terms, cut
+}
+
+// conflictTermOccurrences yields every term of text in order: lowercase words
+// split on runes that are neither letters nor digits; a Han-containing word
+// yields its adjacent pairs with their rune position, any other word of two
+// or more runes yields itself with position -1.
+func conflictTermOccurrences(text string, yield func(term string, pos int)) {
+	runes := []rune(strings.ToLower(text))
+	isWord := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
+	for start := 0; start < len(runes); {
+		if !isWord(runes[start]) {
+			start++
+			continue
+		}
+		end := start
+		for end < len(runes) && isWord(runes[end]) {
+			end++
+		}
+		word := runes[start:end]
+		if slices.ContainsFunc(word, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
+			for i := 0; i+1 < len(word); i++ {
+				yield(string(word[i:i+2]), start+i)
+			}
+		} else if len(word) >= 2 {
+			yield(string(word), -1)
+		}
+		start = end
+	}
+}
+
+// ConflictLexicalCountStructuralV1 counts shared terms toward the two-term
+// threshold without any word list: terms containing hiragana (Japanese
+// particles and inflection) do not count, and overlapping Han bigrams of one
+// word count once. A later rule with word lists needs a new label.
+const ConflictLexicalCountStructuralV1 = "structural-term-count/v1"
+
+// conflictCountable reports whether a term may count toward the threshold.
+func conflictCountable(term string) bool {
+	return !strings.ContainsFunc(term, func(r rune) bool { return unicode.Is(unicode.Hiragana, r) })
+}
+
+// conflictSharedCount counts the distinct terms of text that are in both terms
+// and candidate under ConflictLexicalCountStructuralV1. Walking text in order,
+// a bigram overlapping the last counted bigram is skipped, which keeps the
+// largest set of non-overlapping bigrams: 提款卡 counts once, 詐騙電話 twice.
+func conflictSharedCount(text string, terms, candidate map[string]bool) int {
+	counted := map[string]bool{}
+	last := -2
+	conflictTermOccurrences(text, func(term string, pos int) {
+		if !terms[term] || !candidate[term] || counted[term] || !conflictCountable(term) {
+			return
+		}
+		if pos >= 0 && pos == last+1 {
+			return
+		}
+		counted[term] = true
+		if pos >= 0 {
+			last = pos
+		}
+	})
+	return len(counted)
 }
 
 // ConflictSelectionRoutedV1 selects candidates by match route, not canonical-ID
@@ -368,8 +420,9 @@ type conflictRouteInput struct {
 // conflictLexicalRouteSQL mirrors conflictTerms with built-in functions only:
 // lowercase, split on runes outside Go's Unicode letter/digit tables, Han-containing words to
 // adjacent pairs, other words of two or more characters. It counts distinct terms shared
-// with the caller's terms. Claim terms are not capped here, so the shared count
-// is never below the Go matcher's, which applies the 256-term cap afterwards.
+// with the caller's countable terms. Claim terms are not capped and overlapping
+// bigrams are not merged here, so the shared count is never below the Go
+// matcher's, which applies the 256-term cap and the overlap rule afterwards.
 var conflictLexicalRouteSQL = `SELECT n.canonical_node_id
  FROM canonical_graph_nodes n
  CROSS JOIN LATERAL (
@@ -420,8 +473,7 @@ func selectConflictCandidateIDs(ctx context.Context, tx sqlTx, in conflictRouteI
 		return selectConflictRoute(ctx, tx, in.limit, selected, query, args...)
 	}
 	var err error
-	if len(in.terms) >= 2 {
-		terms, from, to := conflictLexicalArgs(in.terms)
+	if terms, from, to := conflictLexicalArgs(in.terms); len(terms) >= 2 {
 		coverage.LexicalSelected, coverage.LexicalTruncated, err = route(conflictLexicalRouteSQL, in.anchor, terms, multisurfaceHanPattern(), in.limit+1, conflictWordSeparatorPattern(), from, to)
 		if err != nil {
 			return nil, err
@@ -480,15 +532,23 @@ func selectConflictRoute(ctx context.Context, tx sqlTx, limit int, selected map[
 	return len(ids), truncated, nil
 }
 
-// conflictLexicalArgs returns the sorted query terms and the translate()
-// case mapping for the lexical route.
+// conflictLexicalArgs returns the sorted countable query terms and the
+// translate() case mapping for the lexical route. The route counts distinct
+// shared countable terms without the overlap rule, so its count is never below
+// conflictSharedCount and it still selects every claim the matcher accepts.
 func conflictLexicalArgs(terms map[string]bool) ([]string, string, string) {
-	sorted := make([]string, 0, len(terms))
+	countable := map[string]bool{}
 	for term := range terms {
+		if conflictCountable(term) {
+			countable[term] = true
+		}
+	}
+	sorted := make([]string, 0, len(countable))
+	for term := range countable {
 		sorted = append(sorted, term)
 	}
 	slices.Sort(sorted)
-	from, to := conflictCaseMapping(terms)
+	from, to := conflictCaseMapping(countable)
 	return sorted, from, to
 }
 

@@ -388,3 +388,38 @@ func TestIntegrationConflictPendingSameObject(t *testing.T) {
 		t.Fatalf("pending object candidate %+v", c)
 	}
 }
+
+// One shared three-character word or shared hiragana endings no longer meet
+// the two-term threshold; two separate shared words still do.
+func TestIntegrationConflictStructuralTermCount(t *testing.T) {
+	ctx, pool := integrationPoolWithMigrations(t)
+	oneWord := admitConflictTestClaim(t, ctx, pool, "one-word", "寄送提款卡給對方。")
+	twoWords := admitConflictTestClaim(t, ctx, pool, "two-words", "提款卡和存摺不要寄出。")
+	endings := admitConflictTestClaim(t, ctx, pool, "endings", "書類を提出してください。")
+	probe := admitConflictTestClaim(t, ctx, pool, "probe", "提款卡和存摺遺失時要掛失。")
+	result, err := SuggestIntakeConflicts(ctx, pool, ConflictSuggestionRequest{ProposalOccurrenceID: probe})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := suggestionIDs(result); !slices.Equal(got, []string{twoWords}) {
+		t.Fatalf("suggestions %v, want only %s (not %s)", got, twoWords, oneWord)
+	}
+	m := result.Suggestions[0].Matches[0]
+	// Shared: 提款, 款卡, 卡和, 和存, 存摺; counted: 提款, 卡和, 存摺.
+	if m.Kind != "lexical_overlap" || len(m.SharedTerms) != 5 || m.CountedTerms != 3 || result.Coverage.LexicalCountRule != ConflictLexicalCountStructuralV1 {
+		t.Fatalf("match %+v coverage %+v", m, result.Coverage)
+	}
+
+	jp := admitConflictTestClaim(t, ctx, pool, "probe-jp", "申請を確認してください。")
+	result, err = SuggestIntakeConflicts(ctx, pool, ConflictSuggestionRequest{ProposalOccurrenceID: jp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(suggestionIDs(result), endings) {
+		t.Fatalf("hiragana endings counted: %+v", result.Suggestions)
+	}
+	pending := result.PendingCoverage
+	if pending.LexicalCountRule != ConflictLexicalCountStructuralV1 {
+		t.Fatalf("pending coverage %+v", pending)
+	}
+}

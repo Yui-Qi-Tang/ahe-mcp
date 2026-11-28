@@ -299,10 +299,19 @@ contradicts/supersedes edges of an admitted input, including direction and
 provenance. Pending inputs have no relation anchor. No transitive clique is built.
 
 Lexical matching uses lowercase words and Han bigrams, at most 256 distinct terms
-per statement and at least two shared terms. Ranking prioritizes direct relations,
-slot, object, then shared terms; it is not truth confidence. A truncated route can
+per statement and at least two counted shared terms. The counting rule
+(`lexical_count_rule: structural-term-count/v1`) uses no word list: terms
+containing hiragana (Japanese particles and inflection) do not count, and
+overlapping bigrams of one word count once, so 提款卡 (提款, 款卡) is one term
+while 詐騙 and 電話 are two. `shared_terms` still lists every shared term and
+`counted_terms` gives the counted number. A rule that adds word lists needs a
+new label. Ranking prioritizes direct relations, slot, object, then counted
+shared terms; it is not truth confidence. A truncated route can
 miss relevant claims, and other records, omitted extraction and external
-revisions are not searched. The SQL lexical route splits and case-folds text
+revisions are not searched. The SQL lexical route counts only countable query
+terms and does not merge overlapping bigrams, so its count is never below the
+matcher's; selection order under truncation can therefore differ slightly from
+the final ranking. The SQL lexical route splits and case-folds text
 with the same Unicode tables as the Go matcher, independent of the database
 collation. `lexical_candidates_truncated` counts route-selected
 claims whose own vocabulary exceeded 256 terms (v1 counted every scanned claim).

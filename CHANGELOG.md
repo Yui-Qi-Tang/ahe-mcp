@@ -69,7 +69,14 @@ and what a consumer has to do.
   same object, not evidence), and each review target adds
   `pending_byte_budget_omitted`. The review advisory now removes pending
   candidates before admitted ones when it exceeds 128 KiB. Consumers that
-  reject unknown fields must accept them.
+  reject unknown fields must accept them. Lexical overlap now needs two shared
+  terms counted under `structural-term-count/v1` instead of any two shared
+  terms: terms containing hiragana do not count, and overlapping Han bigrams of
+  one word count once, so a single shared word such as 提款卡 no longer matches.
+  No word list is used. `lexical_overlap` matches add `counted_terms`, both
+  coverages add `lexical_count_rule`, and ranking uses the counted number. On
+  6,328 recorded fraud-lab conflict checks this drops about 20% of lexical-only
+  candidates.
 - Migration 63 (schema 63): the English query stages (deterministic recovery
   morphology and relaxation, the experimental Han baseline and multisurface
   English lexemes) use `ahe_english_all_words`, English stemming that keeps

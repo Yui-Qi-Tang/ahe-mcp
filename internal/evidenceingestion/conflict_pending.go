@@ -38,12 +38,11 @@ const pendingConflictLoadSQL = `SELECT p.proposal_occurrence_id,p.statement_text
 
 // loadPendingConflictSuggestions selects pending proposals by lexical overlap
 // and same external object, then matches and ranks them like admitted claims.
-func loadPendingConflictSuggestions(ctx context.Context, tx sqlTx, occurrenceID string, terms map[string]bool, obj map[string]string, objectOK bool, req ConflictSuggestionRequest, coverage *PendingConflictCoverage) ([]PendingConflictSuggestion, error) {
+func loadPendingConflictSuggestions(ctx context.Context, tx sqlTx, occurrenceID, statement string, terms map[string]bool, obj map[string]string, objectOK bool, req ConflictSuggestionRequest, coverage *PendingConflictCoverage) ([]PendingConflictSuggestion, error) {
 	coverage.SelectionMethod = ConflictSelectionRoutedV1
 	selected := map[string]bool{}
 	var err error
-	if len(terms) >= 2 {
-		sorted, from, to := conflictLexicalArgs(terms)
+	if sorted, from, to := conflictLexicalArgs(terms); len(sorted) >= 2 {
 		coverage.LexicalSelected, coverage.LexicalTruncated, err = selectConflictRoute(ctx, tx, req.ScanLimit, selected, pendingConflictLexicalSQL,
 			occurrenceID, sorted, multisurfaceHanPattern(), req.ScanLimit+1, conflictWordSeparatorPattern(), from, to)
 		if err != nil {
@@ -106,9 +105,9 @@ func loadPendingConflictSuggestions(ctx context.Context, tx sqlTx, occurrenceID 
 			}
 		}
 		slices.Sort(shared)
-		if len(shared) >= 2 {
-			c.Matches = append(c.Matches, ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared})
-			score += min(len(shared), 20)
+		if n := conflictSharedCount(statement, terms, ct); n >= 2 {
+			c.Matches = append(c.Matches, ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared, CountedTerms: n})
+			score += min(n, 20)
 		}
 		if len(c.Matches) > 0 {
 			out = append(out, c)

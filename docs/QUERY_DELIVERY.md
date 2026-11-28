@@ -75,7 +75,9 @@ The context is computed in the same read-only repeatable-read transaction as the
 review. It identifies the store, governance revision and PostgreSQL read snapshot.
 Every distinct target has its proposal/canonical coordinates, matching candidates
 and coverage. Existing matching/order is retained: direct relations, slot/object
-identity and lexical overlap. Each target selects claims per match route
+identity and lexical overlap, where lexical overlap needs two shared terms
+counted under `structural-term-count/v1` (no word list; hiragana terms do not
+count and overlapping bigrams of one word count once). Each target selects claims per match route
 (`routed-candidate-selection/v1`: at most 1,000 each for lexical overlap, same
 object and same slot, plus direct-relation endpoints) and returns at most 20
 candidates. Complete
