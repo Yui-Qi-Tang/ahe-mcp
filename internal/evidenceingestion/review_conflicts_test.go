@@ -25,7 +25,7 @@ func TestConflictSuggestionsValidateBeforeOpeningTransaction(t *testing.T) {
 }
 
 func TestReviewConflictBytesKeepWholeCandidatesAndCoverage(t *testing.T) {
-	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV1, Status: "observed", TargetsComplete: true, Targets: []ReviewConflictTarget{}}
+	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", TargetsComplete: true, Targets: []ReviewConflictTarget{}}
 	for i := range 3 {
 		target := ReviewConflictTarget{ProposalOccurrenceID: fmt.Sprintf("occ:%d", i), Coverage: ConflictSuggestionCoverage{ScanLimit: 1000, ScannedClaims: 50, MatchedClaims: 4, ReturnedClaims: 4}}
 		for j := range 4 {
@@ -72,7 +72,7 @@ func TestReviewConflictBytesKeepWholeCandidatesAndCoverage(t *testing.T) {
 }
 
 func TestReviewConflictByteBudgetManyTargets(t *testing.T) {
-	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV1, Status: "observed", TargetsComplete: true, MaxTargets: 65}
+	in := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", TargetsComplete: true, MaxTargets: 65}
 	for i := range 65 {
 		target := ReviewConflictTarget{ProposalOccurrenceID: fmt.Sprintf("occ:%d", i), ReturnLimit: 20,
 			Coverage: ConflictSuggestionCoverage{ScanLimit: 1000, MatchedClaims: 100, ReturnedClaims: 20, ResultsTruncated: true}}

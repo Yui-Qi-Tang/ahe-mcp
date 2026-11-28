@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	// ReviewConflictCandidatesV1 is live advisory context, not approval authority.
-	ReviewConflictCandidatesV1 = "review-conflict-candidates/v1"
+	// ReviewConflictCandidatesV2 is live advisory context, not approval authority.
+	ReviewConflictCandidatesV2 = "review-conflict-candidates/v2"
 	// ReviewConflictMaxBytes bounds the complete encoded advisory, including metadata.
 	ReviewConflictMaxBytes   = 128 << 10
 	reviewConflictMaxTargets = 65 // One statement plus the bounded 64-node ancestry.
@@ -55,12 +55,12 @@ func loadReviewConflictCandidates(ctx context.Context, tx sqlTx, ids []string) (
 	if _, err := tx.exec(ctx, `SET LOCAL row_security=off`); err != nil {
 		return nil, err
 	}
-	out := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV1, Status: "observed", Observation: "current_read_snapshot",
+	out := &ReviewConflictCandidates{Contract: ReviewConflictCandidatesV2, Status: "observed", Observation: "current_read_snapshot",
 		Binding: "advisory_not_bound_to_review_subject_or_receipt", TargetSelection: "reviewed_statement_and_statement_ancestor_origins",
 		TargetsComplete: true, MaxTargets: reviewConflictMaxTargets, Targets: []ReviewConflictTarget{}, Limitations: []string{
 			"Live advisory from this read transaction, separate from the exact approval display and subject. It is not persisted in the decision receipt, does not invalidate an approval when candidates change, and does not prove a reviewer saw or recognized any candidate. Retain this response separately if its observation must be audited.",
-			"Each target scans at most 1000 canonical claims and selects at most 20 candidates using the existing deterministic matching/order. Pending proposals and claims outside that bounded scan are not covered. Empty suggestions do not prove absence of conflict; candidates are not contradiction verdicts or current-use clearance.",
-			"The encoded advisory is byte-bounded. Only whole candidates may be omitted; matched_claims is within the bounded scan, returned_claims is the delivered count. Every target and its coverage remain visible, including omissions. Errors fail the getter rather than becoming empty results.",
+			"Each target selects claims per match route (at most 1000 per lexical, object and slot route, plus direct relations) and returns at most 20 candidates using the existing deterministic matching/order. Pending proposals and claims beyond a truncated route are not covered. Empty suggestions do not prove absence of conflict; candidates are not contradiction verdicts or current-use clearance.",
+			"The encoded advisory is byte-bounded. Only whole candidates may be omitted; matched_claims counts matches among the route-selected claims, returned_claims is the delivered count. Every target and its coverage remain visible, including omissions. Errors fail the getter rather than becoming empty results.",
 		}}
 	if err := tx.queryRow(ctx, `SELECT store_id,revision,pg_current_snapshot()::text FROM evidence_governance_head WHERE singleton`).Scan(&out.StoreID, &out.GovernanceRevision, &out.DatabaseSnapshot); err != nil {
 		return nil, err
@@ -86,7 +86,7 @@ func loadReviewConflictCandidates(ctx context.Context, tx sqlTx, ids []string) (
 // byte budget. It retains every target and removes whole lowest-ranked entries
 // from the most populated target first. Metadata that cannot fit fails closed.
 func BoundReviewConflictCandidates(input *ReviewConflictCandidates, maxBytes int) (*ReviewConflictCandidates, error) {
-	if input == nil || input.Contract != ReviewConflictCandidatesV1 || maxBytes <= 0 {
+	if input == nil || input.Contract != ReviewConflictCandidatesV2 || maxBytes <= 0 {
 		return nil, newDomainError(ErrorInvalidInput, "review conflict advisory and positive byte budget required")
 	}
 	out := *input

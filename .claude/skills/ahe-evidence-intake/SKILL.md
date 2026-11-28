@@ -245,11 +245,11 @@ its outer advisory is a new observation. See
 
 For older getters or review types without that field, call the separately
 authorized `suggest_intake_conflicts` for each statement occurrence and retain
-each result, or report that the check is unavailable. The scan is bounded:
-it reads at most `scan_limit` claims (maximum 1000)
-in canonical-ID order, with no pagination, so it cannot cover a larger store.
-Use the largest supported `scan_limit`, and say that claims beyond it were not
-searched. Report one of three states for each occurrence, together with the
+each result, or report that the check is unavailable. Selection is bounded:
+each match route (lexical overlap, same object, same slot) keeps at most
+`scan_limit` claims (maximum 1000), with no pagination. Use the largest supported
+`scan_limit`, and when a route reports truncation, say that claims beyond it were
+not evaluated. Report one of three states for each occurrence, together with the
 scan/return limits, truncation and other coverage fields:
 
 - candidates: the candidate claims with their match kinds and source

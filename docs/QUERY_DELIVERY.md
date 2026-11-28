@@ -58,14 +58,16 @@ The context is computed in the same read-only repeatable-read transaction as the
 review. It identifies the store, governance revision and PostgreSQL read snapshot.
 Every distinct target has its proposal/canonical coordinates, matching candidates
 and coverage. Existing matching/order is retained: direct relations, slot/object
-identity and lexical overlap. Each target scans at most 1,000 canonical claims and
-selects at most 20 candidates; other pending proposals are not searched. Complete
+identity and lexical overlap. Each target selects claims per match route
+(`routed-candidate-selection/v1`: at most 1,000 each for lexical overlap, same
+object and same slot, plus direct-relation endpoints) and returns at most 20
+candidates; other pending proposals are not searched. Complete
 ancestry limits remain in force, with at most 65 advisory targets permitted.
 
 The complete encoded advisory is at most 128 KiB. To fit, whole lowest-ranked
 candidates are removed from the most populated target first, with deterministic
 tie handling. Candidate text is never shortened. Each target retains
-`matched_claims` (inside its bounded scan), actual `returned_claims`, scan/return
+`matched_claims` (among its route-selected claims), actual `returned_claims`, scan/return
 truncation and `byte_budget_omitted`, and the effective `return_limit`; `max_targets` and
 `max_bytes` state the total limits. `byte_budget_truncated` summarizes byte
 omissions. Zero returned candidates with omissions is not an empty search.

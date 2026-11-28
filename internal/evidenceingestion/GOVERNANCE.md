@@ -279,10 +279,15 @@ reopening and erroneous-relation withdrawal need a separate lifecycle contract.
 `suggest_intake_conflicts` accepts one successful persisted statement occurrence,
 `limit` (default 20, maximum 100), `scan_limit` (default 250, maximum 1000), and an
 optional six-field `basis`. The output contract is
-`intake-conflict-suggestions/v1`. It scans source/derived claims in canonical-ID
-order at one read-only repeatable-read cut. It reports scanned, matched and
-returned counts, scan/result truncation, relation and slot bounds, lexical
-truncation, available object/anchor/slot basis and store/revision.
+`intake-conflict-suggestions/v2`. At one read-only repeatable-read cut it selects
+admitted source/derived claims per match route (`routed-candidate-selection/v1`):
+lexical overlap, same external object and same declared slot each keep at most
+`scan_limit` claims, and direct relations add their endpoints. Lexical selection
+keeps the claims sharing the most terms, then canonical ID. The existing matcher
+then evaluates the union. It reports the selected (`scanned_claims`), matched and
+returned counts, each route's selected count and truncation, scan/result
+truncation, relation and slot bounds, lexical truncation, available
+object/anchor/slot basis and store/revision.
 
 Candidates include exact claim/proposal/source coordinates, original statement,
 external identity and each matching basis. Object matching requires all four
@@ -295,9 +300,14 @@ provenance. Pending inputs have no relation anchor. No transitive clique is buil
 
 Lexical matching uses lowercase words and Han bigrams, at most 256 distinct terms
 per statement and at least two shared terms. Ranking prioritizes direct relations,
-slot, object, then shared terms; it is not truth confidence. A bounded prefix can
-miss relevant later claims, other records, omitted extraction and external
-revisions. RLS/inaccessible query failure is an error rather than an empty result.
+slot, object, then shared terms; it is not truth confidence. A truncated route can
+miss relevant claims, and other records, omitted extraction and external
+revisions are not searched. The SQL lexical route splits and case-folds text
+with the same Unicode tables as the Go matcher, independent of the database
+collation. `lexical_candidates_truncated` counts route-selected
+claims whose own vocabulary exceeded 256 terms (v1 counted every scanned claim).
+The SQL route compares uncapped claim text, so such a claim can be selected and
+still fail the capped matcher, exactly as it did under v1. RLS/inaccessible query failure is an error rather than an empty result.
 No suggestions is never proof of no conflict. Suggestions do not create any
 proposal, relation, admission, withdrawal, source assessment or supersession;
 an independent exact human review remains necessary for every relation decision.

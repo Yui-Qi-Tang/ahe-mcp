@@ -5,13 +5,14 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/Yui-Qi-Tang/ahe-mcp/internal/evidencesupersession"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const ConflictSuggestionsV1 = "intake-conflict-suggestions/v1"
+const ConflictSuggestionsV2 = "intake-conflict-suggestions/v2"
 const conflictScanMax = 1000
 
 type ConflictSuggestionRequest struct {
@@ -58,6 +59,13 @@ type ConflictSuggestionCoverage struct {
 	ObjectIdentityAvailable    bool   `json:"object_identity_available"`
 	RelationAnchorAvailable    bool   `json:"relation_anchor_available"`
 	SlotBasis                  string `json:"slot_basis"`
+	SelectionMethod            string `json:"selection_method"`
+	LexicalSelected            int    `json:"lexical_selected"`
+	LexicalTruncated           bool   `json:"lexical_truncated"`
+	ObjectSelected             int    `json:"object_selected"`
+	ObjectTruncated            bool   `json:"object_truncated"`
+	SlotSelected               int    `json:"slot_selected"`
+	SlotTruncated              bool   `json:"slot_truncated"`
 }
 type ConflictSuggestionResult struct {
 	Contract           string                     `json:"contract"`
@@ -122,7 +130,7 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 		if p.ProposalKind != ProposalKindStatement || p.ExtractionAttemptStatus != attemptStatusSucceeded {
 			return newDomainError(ErrorInvalidInput, "successful grounded statement proposal required")
 		}
-		out = ConflictSuggestionResult{Contract: ConflictSuggestionsV1, Proposal: p, Suggestions: []ConflictSuggestion{}, Coverage: ConflictSuggestionCoverage{ScanLimit: req.ScanLimit, SlotBasis: "unavailable"}, Limitations: []string{"Suggestions are candidates for independent human review, not contradiction verdicts or current-use clearance. Lexical overlap does not prove incompatibility. No suggestions is not proof of no conflict.", "Only source_claim and derived_claim nodes in the first scan_limit canonical IDs are scanned. Other claims, repositories, unadmitted proposals, inaccessible data and external/provider revisions are not searched. Query failure is an error, never an empty successful result.", "Object matching requires four exact non-placeholder external identity fields. Slot matching uses recorded lineage membership or an explicitly caller-declared six-field hint; the hint does not bind a pending claim to that slot. Relations are actual direct edges of this proposal's admitted node only; pending proposals have no relation anchor. No component-to-clique inference.", "Lexical matching uses at most 256 distinct lowercase words/Han bigrams per statement and requires two shared terms. Ordering prioritizes direct relation, slot, object and overlap; it is not truth confidence. This tool creates no proposal, decision, edge, withdrawal or supersession."}}
+		out = ConflictSuggestionResult{Contract: ConflictSuggestionsV2, Proposal: p, Suggestions: []ConflictSuggestion{}, Coverage: ConflictSuggestionCoverage{ScanLimit: req.ScanLimit, SlotBasis: "unavailable"}, Limitations: []string{"Suggestions are candidates for independent human review, not contradiction verdicts or current-use clearance. Lexical overlap does not prove incompatibility. No suggestions is not proof of no conflict.", "Only admitted source_claim and derived_claim nodes are searched. Candidates are selected per route (lexical overlap, same external object, same declared slot, direct relation); each of the first three routes keeps at most scan_limit claims and reports truncation, and lexical selection keeps the claims sharing the most terms. Repositories, unadmitted proposals, inaccessible data and external/provider revisions are not searched. Query failure is an error, never an empty successful result.", "Object matching requires four exact non-placeholder external identity fields. Slot matching uses recorded lineage membership or an explicitly caller-declared six-field hint; the hint does not bind a pending claim to that slot. Relations are actual direct edges of this proposal's admitted node only; pending proposals have no relation anchor. No component-to-clique inference.", "Lexical matching uses at most 256 distinct lowercase words/Han bigrams per statement and requires two shared terms. lexical_candidates_truncated counts selected candidates whose vocabulary exceeded that cap. Ordering prioritizes direct relation, slot, object and overlap; it is not truth confidence. This tool creates no proposal, decision, edge, withdrawal or supersession."}}
 		if err = tx.queryRow(ctx, `SELECT store_id,revision FROM evidence_governance_head WHERE singleton`).Scan(&out.StoreID, &out.GovernanceRevision); err != nil {
 			return err
 		}
@@ -148,69 +156,11 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 		// persisted graph edges and lineage membership are considered below.
 		anchor := p.CanonicalRef
 		out.Coverage.RelationAnchorAvailable = anchor != ""
-		rows, err := tx.query(ctx, `SELECT n.canonical_node_id,n.origin_proposal_occurrence_id,coalesce(n.payload->>'claim',''),coalesce(r.source_snapshot_id,''),coalesce(s.origin_metadata,'{}'::jsonb)
- FROM canonical_graph_nodes n JOIN proposal_occurrences p ON p.proposal_occurrence_id=n.origin_proposal_occurrence_id
- JOIN extraction_attempts a USING(extraction_attempt_id) JOIN extraction_runs r USING(extraction_run_id)
- LEFT JOIN source_snapshots s ON s.source_snapshot_id=r.source_snapshot_id
- WHERE n.node_kind IN ('source_claim','derived_claim') AND n.canonical_node_id<>$1 ORDER BY n.canonical_node_id LIMIT $2`, anchor, req.ScanLimit+1)
+		anchorMembership, anchorCut, err := loadConflictMemberships(ctx, tx, []string{anchor})
 		if err != nil {
 			return err
 		}
-		candidates := []ConflictSuggestion{}
-		ids := []string{anchor}
-		for rows.Next() {
-			var c ConflictSuggestion
-			var meta []byte
-			if err = rows.Scan(&c.CanonicalID, &c.ProposalOccurrenceID, &c.Statement, &c.SourceSnapshotID, &meta); err != nil {
-				rows.Close()
-				return err
-			}
-			var origin map[string]string
-			if err = json.Unmarshal(meta, &origin); err != nil {
-				rows.Close()
-				return err
-			}
-			c.SourceIdentity, _ = conflictObjectIdentity(origin)
-			c.Matches = []ConflictMatch{}
-			candidates = append(candidates, c)
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return err
-		}
-		if len(candidates) > req.ScanLimit {
-			out.Coverage.ScanTruncated = true
-			candidates = candidates[:req.ScanLimit]
-		}
-		out.Coverage.ScannedClaims = len(candidates)
-		for _, c := range candidates {
-			ids = append(ids, c.CanonicalID)
-		}
-		membership := map[string][]string{}
-		rows, err = tx.query(ctx, `SELECT canonical_node_id,lineage_key FROM canonical_supersession_members WHERE canonical_node_id=ANY($1::text[]) ORDER BY canonical_node_id,lineage_key LIMIT 4001`, ids)
-		if err != nil {
-			return err
-		}
-		n := 0
-		for rows.Next() {
-			var id, key string
-			if err = rows.Scan(&id, &key); err != nil {
-				rows.Close()
-				return err
-			}
-			n++
-			if n <= 4000 {
-				membership[id] = append(membership[id], key)
-			}
-		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return err
-		}
-		out.Coverage.SlotBindingsTruncated = n > 4000
-		for _, key := range membership[anchor] {
+		for _, key := range anchorMembership[anchor] {
 			slots[key] = true
 			if out.Coverage.SlotBasis == "unavailable" {
 				out.Coverage.SlotBasis = "recorded_membership"
@@ -220,11 +170,11 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 		}
 		relations := map[string][]ConflictSuggestionEdge{}
 		if anchor != "" {
-			rows, err = tx.query(ctx, `SELECT canonical_edge_id,from_node_id,to_node_id,relation,provenance FROM canonical_graph_edges WHERE (from_node_id=$1 OR to_node_id=$1) AND relation IN ('contradicts','supersedes') ORDER BY canonical_edge_id LIMIT 1001`, anchor)
+			rows, err := tx.query(ctx, `SELECT canonical_edge_id,from_node_id,to_node_id,relation,provenance FROM canonical_graph_edges WHERE (from_node_id=$1 OR to_node_id=$1) AND relation IN ('contradicts','supersedes') ORDER BY canonical_edge_id LIMIT 1001`, anchor)
 			if err != nil {
 				return err
 			}
-			n = 0
+			n := 0
 			for rows.Next() {
 				var e ConflictSuggestionEdge
 				if err = rows.Scan(&e.ID, &e.From, &e.To, &e.Relation, &e.Provenance); err != nil {
@@ -250,6 +200,22 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 		}
 		terms, cut := conflictTerms(p.StatementText)
 		out.Coverage.LexicalInputTruncated = cut
+		ids, err := selectConflictCandidateIDs(ctx, tx, conflictRouteInput{
+			anchor: anchor, terms: terms, object: obj, objectOK: objectOK, slots: slots, relations: relations, limit: req.ScanLimit,
+		}, &out.Coverage)
+		if err != nil {
+			return err
+		}
+		candidates, err := loadConflictCandidates(ctx, tx, anchor, ids)
+		if err != nil {
+			return err
+		}
+		out.Coverage.ScannedClaims = len(candidates)
+		membership, candidateCut, err := loadConflictMemberships(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		out.Coverage.SlotBindingsTruncated = anchorCut || candidateCut
 		scores := map[string]int{}
 		for _, c := range candidates {
 			score := 0
@@ -352,4 +318,262 @@ func conflictTerms(text string) (map[string]bool, bool) {
 		}
 	}
 	return terms, cut
+}
+
+// ConflictSelectionRoutedV1 selects candidates by match route, not canonical-ID
+// position. Each route is bounded separately; the Go matcher still decides.
+const ConflictSelectionRoutedV1 = "routed-candidate-selection/v1"
+
+type conflictRouteInput struct {
+	anchor    string
+	terms     map[string]bool
+	object    map[string]string
+	objectOK  bool
+	slots     map[string]bool
+	relations map[string][]ConflictSuggestionEdge
+	limit     int
+}
+
+// conflictLexicalRouteSQL mirrors conflictTerms with built-in functions only:
+// lowercase, split on runes outside Go's Unicode letter/digit tables, Han-containing words to
+// adjacent pairs, other words of two or more characters. It counts distinct terms shared
+// with the caller's terms. Claim terms are not capped here, so the shared count
+// is never below the Go matcher's, which applies the 256-term cap afterwards.
+const conflictLexicalRouteSQL = `SELECT n.canonical_node_id
+ FROM canonical_graph_nodes n
+ CROSS JOIN LATERAL (
+	SELECT count(DISTINCT c.term)::integer AS shared
+	FROM (` + conflictClaimTermsSQL + `) c
+	WHERE c.term = ANY($2::text[])
+ ) lexical
+ WHERE n.node_kind IN ('source_claim','derived_claim') AND n.canonical_node_id<>$1 AND lexical.shared >= 2
+ ORDER BY lexical.shared DESC, n.canonical_node_id
+ LIMIT $4`
+
+// conflictClaimTermsSQL yields the terms of n.payload->>'claim'; $3 is the Han
+// class, $5 the word separator pattern, and $6/$7 the case mapping from
+// conflictCaseMapping, so folding does not depend on the database collation.
+const conflictClaimTermsSQL = `SELECT t.term
+	FROM regexp_split_to_table(translate(coalesce(n.payload->>'claim',''), $6, $7), $5) AS w(word)
+	CROSS JOIN LATERAL (
+		SELECT substr(w.word, i, 2) FROM generate_series(1, char_length(w.word)-1) AS i WHERE w.word ~ $3
+		UNION ALL
+		SELECT w.word WHERE w.word !~ $3 AND char_length(w.word) >= 2
+	) AS t(term)`
+
+const conflictObjectRouteSQL = `SELECT n.canonical_node_id
+ FROM canonical_graph_nodes n JOIN proposal_occurrences p ON p.proposal_occurrence_id=n.origin_proposal_occurrence_id
+ JOIN extraction_attempts a USING(extraction_attempt_id) JOIN extraction_runs r USING(extraction_run_id)
+ JOIN source_snapshots s ON s.source_snapshot_id=r.source_snapshot_id
+ WHERE n.node_kind IN ('source_claim','derived_claim') AND n.canonical_node_id<>$1
+	AND s.origin_metadata->>$2=$3 AND s.origin_metadata->>$4=$5 AND s.origin_metadata->>$6=$7 AND s.origin_metadata->>$8=$9
+ ORDER BY n.canonical_node_id
+ LIMIT $10`
+
+const conflictSlotRouteSQL = `SELECT DISTINCT m.canonical_node_id
+ FROM canonical_supersession_members m JOIN canonical_graph_nodes n ON n.canonical_node_id=m.canonical_node_id
+ WHERE m.lineage_key=ANY($2::text[]) AND n.node_kind IN ('source_claim','derived_claim') AND m.canonical_node_id<>$1
+ ORDER BY m.canonical_node_id
+ LIMIT $3`
+
+// selectConflictCandidateIDs returns the sorted union of every route's bounded
+// selection and records each route's count and truncation in coverage.
+func selectConflictCandidateIDs(ctx context.Context, tx sqlTx, in conflictRouteInput, coverage *ConflictSuggestionCoverage) ([]string, error) {
+	coverage.SelectionMethod = ConflictSelectionRoutedV1
+	selected := map[string]bool{}
+	route := func(query string, args ...any) (int, bool, error) {
+		ids, err := queryConflictRouteIDs(ctx, tx, query, args...)
+		if err != nil {
+			return 0, false, err
+		}
+		truncated := len(ids) > in.limit
+		if truncated {
+			ids = ids[:in.limit]
+		}
+		for _, id := range ids {
+			selected[id] = true
+		}
+		return len(ids), truncated, nil
+	}
+	var err error
+	if len(in.terms) >= 2 {
+		terms := make([]string, 0, len(in.terms))
+		for term := range in.terms {
+			terms = append(terms, term)
+		}
+		slices.Sort(terms)
+		from, to := conflictCaseMapping(in.terms)
+		coverage.LexicalSelected, coverage.LexicalTruncated, err = route(conflictLexicalRouteSQL, in.anchor, terms, multisurfaceHanPattern(), in.limit+1, conflictWordSeparatorPattern(), from, to)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if in.objectOK {
+		coverage.ObjectSelected, coverage.ObjectTruncated, err = route(conflictObjectRouteSQL, in.anchor,
+			externalSourceOriginSystemKey, in.object["source_system"],
+			externalSourceOriginNamespaceKey, in.object["source_namespace"],
+			externalSourceOriginObjectTypeKey, in.object["object_type"],
+			externalSourceOriginObjectIDKey, in.object["object_id"],
+			in.limit+1)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(in.slots) > 0 {
+		keys := make([]string, 0, len(in.slots))
+		for key := range in.slots {
+			keys = append(keys, key)
+		}
+		slices.Sort(keys)
+		coverage.SlotSelected, coverage.SlotTruncated, err = route(conflictSlotRouteSQL, in.anchor, keys, in.limit+1)
+		if err != nil {
+			return nil, err
+		}
+	}
+	// Relation endpoints are already bounded by the edge read; non-claim
+	// endpoints are dropped when candidates are loaded.
+	for id := range in.relations {
+		selected[id] = true
+	}
+	coverage.ScanTruncated = coverage.LexicalTruncated || coverage.ObjectTruncated || coverage.SlotTruncated
+	ids := make([]string, 0, len(selected))
+	for id := range selected {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids, nil
+}
+
+func queryConflictRouteIDs(ctx context.Context, tx sqlTx, query string, args ...any) ([]string, error) {
+	rows, err := tx.query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+func loadConflictCandidates(ctx context.Context, tx sqlTx, anchor string, ids []string) ([]ConflictSuggestion, error) {
+	candidates := []ConflictSuggestion{}
+	if len(ids) == 0 {
+		return candidates, nil
+	}
+	rows, err := tx.query(ctx, `SELECT n.canonical_node_id,n.origin_proposal_occurrence_id,coalesce(n.payload->>'claim',''),coalesce(r.source_snapshot_id,''),coalesce(s.origin_metadata,'{}'::jsonb)
+ FROM canonical_graph_nodes n JOIN proposal_occurrences p ON p.proposal_occurrence_id=n.origin_proposal_occurrence_id
+ JOIN extraction_attempts a USING(extraction_attempt_id) JOIN extraction_runs r USING(extraction_run_id)
+ LEFT JOIN source_snapshots s ON s.source_snapshot_id=r.source_snapshot_id
+ WHERE n.node_kind IN ('source_claim','derived_claim') AND n.canonical_node_id<>$1 AND n.canonical_node_id=ANY($2::text[]) ORDER BY n.canonical_node_id`, anchor, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c ConflictSuggestion
+		var meta []byte
+		if err := rows.Scan(&c.CanonicalID, &c.ProposalOccurrenceID, &c.Statement, &c.SourceSnapshotID, &meta); err != nil {
+			return nil, err
+		}
+		var origin map[string]string
+		if err := json.Unmarshal(meta, &origin); err != nil {
+			return nil, err
+		}
+		c.SourceIdentity, _ = conflictObjectIdentity(origin)
+		c.Matches = []ConflictMatch{}
+		candidates = append(candidates, c)
+	}
+	return candidates, rows.Err()
+}
+
+// conflictWordSeparatorPattern matches runs of runes that are neither
+// unicode.IsLetter nor unicode.IsDigit, the separators conflictTerms uses.
+var conflictWordSeparatorPattern = sync.OnceValue(func() string {
+	var pattern strings.Builder
+	pattern.WriteString("[^")
+	for _, table := range []*unicode.RangeTable{unicode.Letter, unicode.Digit} {
+		for _, r := range table.R16 {
+			writeConflictRange(&pattern, rune(r.Lo), rune(r.Hi), rune(r.Stride))
+		}
+		for _, r := range table.R32 {
+			writeConflictRange(&pattern, rune(r.Lo), rune(r.Hi), rune(r.Stride))
+		}
+	}
+	pattern.WriteString("]+")
+	return pattern.String()
+})
+
+func writeConflictRange(pattern *strings.Builder, lo, hi, stride rune) {
+	if stride == 1 && lo != hi {
+		pattern.WriteRune(lo)
+		pattern.WriteByte('-')
+		pattern.WriteRune(hi)
+		return
+	}
+	for r := lo; r <= hi; r += stride {
+		pattern.WriteRune(r)
+	}
+}
+
+// conflictUppers maps each rune to the runes that unicode.ToLower folds onto it.
+var conflictUppers = sync.OnceValue(func() map[rune][]rune {
+	uppers := map[rune][]rune{}
+	for r := rune(0); r <= unicode.MaxRune; r++ {
+		if lower := unicode.ToLower(r); lower != r {
+			uppers[lower] = append(uppers[lower], r)
+		}
+	}
+	return uppers
+})
+
+// conflictCaseMapping returns translate() arguments that fold, exactly as
+// strings.ToLower does, every rune whose lowercase form occurs in terms. A
+// claim term can equal a query term only if each of its runes folds onto a
+// rune of that term, so other runes may stay unfolded without changing which
+// terms are shared.
+func conflictCaseMapping(terms map[string]bool) (string, string) {
+	targets := map[rune]bool{}
+	for term := range terms {
+		for _, r := range term {
+			targets[r] = true
+		}
+	}
+	var from []rune
+	for target := range targets {
+		from = append(from, conflictUppers()[target]...)
+	}
+	slices.Sort(from)
+	to := make([]rune, len(from))
+	for i, r := range from {
+		to[i] = unicode.ToLower(r)
+	}
+	return string(from), string(to)
+}
+
+// loadConflictMemberships keeps the existing 4000-binding bound per read.
+func loadConflictMemberships(ctx context.Context, tx sqlTx, ids []string) (map[string][]string, bool, error) {
+	membership := map[string][]string{}
+	rows, err := tx.query(ctx, `SELECT canonical_node_id,lineage_key FROM canonical_supersession_members WHERE canonical_node_id=ANY($1::text[]) ORDER BY canonical_node_id,lineage_key LIMIT 4001`, ids)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var id, key string
+		if err := rows.Scan(&id, &key); err != nil {
+			return nil, false, err
+		}
+		n++
+		if n <= 4000 {
+			membership[id] = append(membership[id], key)
+		}
+	}
+	return membership, n > 4000, rows.Err()
 }
