@@ -251,12 +251,21 @@ func TestIntegrationMultiClientLiveWorkflow(t *testing.T) {
 		t.Cleanup(func() {
 			cleanupCtx, stop := context.WithTimeout(context.Background(), 5*time.Second)
 			defer stop()
+			// DROP OWNED revokes the database CONNECT grant before the role is dropped.
+			if _, err := fixture.pool.Exec(cleanupCtx, "DROP OWNED BY "+role); err != nil {
+				t.Error("cannot remove owned client login privileges")
+			}
 			if _, err := fixture.pool.Exec(cleanupCtx, "DROP ROLE "+role); err != nil {
 				t.Error("cannot remove owned client login")
 			}
 		})
 		if _, err := fixture.pool.Exec(ctx, "GRANT "+pgx.Identifier{identity.group}.Sanitize()+" TO "+role+" WITH INHERIT FALSE, SET TRUE"); err != nil {
 			t.Fatal("cannot bind client to its existing bounded profile")
+		}
+		// The acceptance database closes PUBLIC CONNECT, and the login does not
+		// inherit its group, so it needs its own grant like provisioned logins.
+		if _, err := fixture.pool.Exec(ctx, "GRANT CONNECT ON DATABASE "+pgx.Identifier{fixture.database}.Sanitize()+" TO "+role); err != nil {
+			t.Fatal("cannot grant client CONNECT")
 		}
 		parsed, err := url.Parse(identity.dsn)
 		if err != nil {
