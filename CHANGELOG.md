@@ -131,6 +131,13 @@ and what a consumer has to do.
   derived or candidate node needs every AND parent and `derived_from` edge
   inside the view, or the open fails; consumers that pin exact tool-list bytes
   must re-pin it.
+- `CanonicalArtifact.Validate` now also rejects a repeated `(from, to,
+  relation)` and edges that break the endpoint rules PostgreSQL guarantees:
+  `supports_claim` raw evidence → source claim, `supersedes` and `references`
+  between two different source claims, `implements` derived claim → source
+  claim, `contradicts` with `from < to`. Stored data already satisfies them, so
+  PostgreSQL read views are unchanged; an artifact assembled elsewhere that
+  breaks them is now rejected.
 
 ### Changes
 

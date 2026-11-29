@@ -119,6 +119,12 @@ authoritative persistent database.
   alone is not sufficient.
 
 The existence of a type does not mean a standard MCP writer can create it.
+`CanonicalArtifact.Validate` checks unique IDs, defined references, payload digests, complete
+derivation records with their `derived_from` edges, and the endpoint rules PostgreSQL guarantees
+for every stored edge: no repeated `(from, to, relation)`; `supports_claim` raw evidence → source
+claim; `supersedes` and `references` between two different source claims; `implements` derived
+claim → source claim; `contradicts` with `from < to`. `derived_from` parents have no common kind
+rule. Validate does not replace the native writers' review, authority and receipt checks.
 See [canonical.go](../internal/evidencegraph/canonical.go) for types,
 [external_source.go](../internal/evidenceingestion/external_source.go) for source
 contracts, and [migrations](../migrations) for persistence constraints.
