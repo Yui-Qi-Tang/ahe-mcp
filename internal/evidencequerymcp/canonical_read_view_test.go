@@ -91,6 +91,24 @@ func TestCanonicalReadViewToolsReuseOneMaterializedView(t *testing.T) {
 		t.Fatalf("path response = %+v", path)
 	}
 
+	// The reported scope is the deduplicated, sorted set the search used.
+	repeated, err := server.FindCanonicalPath(queryOwnerContext(t, "consumer-a"), FindCanonicalPathRequest{
+		Handle:     opened.View.Handle,
+		FromNodeID: "canon-node:raw",
+		ToNodeID:   "canon-node:claim",
+		Relations: []evidencegraph.CanonicalEdgeRelation{
+			evidencegraph.CanonicalSupportsClaim,
+			evidencegraph.CanonicalContradicts,
+			evidencegraph.CanonicalSupportsClaim,
+		},
+	})
+	if err != nil {
+		t.Fatalf("FindCanonicalPath(repeated scope) error = %v", err)
+	}
+	if want := []evidencegraph.CanonicalEdgeRelation{evidencegraph.CanonicalContradicts, evidencegraph.CanonicalSupportsClaim}; !reflect.DeepEqual(repeated.RelationScope, want) {
+		t.Fatalf("relation scope = %v, want %v", repeated.RelationScope, want)
+	}
+
 	diagnosticsPayload, err := json.Marshal(GetCanonicalTopologyDiagnosticsRequest{Handle: opened.View.Handle})
 	if err != nil {
 		t.Fatal(err)

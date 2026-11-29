@@ -319,3 +319,101 @@ func withCanonicalReadEdges(input CanonicalReadInput, edges int) CanonicalReadIn
 	input.MaxEdges = edges
 	return input
 }
+
+func TestReadCanonicalGraphViewLoadsEveryEdgeBetweenSelectedNodes(t *testing.T) {
+	ctx := context.Background()
+	db := newMockSQLDB()
+	source := admitCanonicalReadFixture(t, ctx, db, "canonical-read-closing-source")
+	derive := func(id string, parents ...string) AdmissionResult {
+		t.Helper()
+		proposal, err := ingestManualText(ctx, db, testManualInput(id), testFixture())
+		if err != nil {
+			t.Fatalf("ingestManualText() error = %v", err)
+		}
+		admission, err := admitPendingProposal(ctx, db, AdmissionInput{
+			ProposalOccurrenceID: proposal.ProposalOccurrenceID,
+			Derivation: &DerivationAdmissionInput{
+				ParentNodeIDs: parents,
+				Method:        "policy_summary",
+				Producer:      "unit-test",
+				TraceRef:      "trace:" + id,
+			},
+		})
+		if err != nil {
+			t.Fatalf("admitPendingProposal() error = %v", err)
+		}
+		return admission
+	}
+	first := derive("canonical-read-closing-first", source.CanonicalRef)
+	second := derive("canonical-read-closing-second", source.CanonicalRef, first.CanonicalRef)
+	input := CanonicalReadInput{
+		RootNodeIDs: []string{source.CanonicalRef},
+		Relations:   []evidencegraph.CanonicalEdgeRelation{evidencegraph.CanonicalDerivedFrom},
+		MaxDepth:    1,
+		MaxNodes:    8,
+		MaxEdges:    8,
+	}
+
+	// Both derived nodes are one hop from the root; the first -> second edge
+	// joins two nodes selected at the last depth.
+	view, err := readCanonicalGraphView(ctx, db, input)
+	if err != nil {
+		t.Fatalf("readCanonicalGraphView() error = %v", err)
+	}
+	if view.Truncated || len(view.Artifact.Nodes) != 3 || len(view.Artifact.Edges) != 3 || len(view.Artifact.Derivations) != 2 {
+		t.Fatalf("view = truncated %t, %d nodes/%d edges/%d derivations, want false, 3/3/2",
+			view.Truncated, len(view.Artifact.Nodes), len(view.Artifact.Edges), len(view.Artifact.Derivations))
+	}
+	joined := false
+	for _, edge := range view.Artifact.Edges {
+		joined = joined || edge.From == first.CanonicalRef && edge.To == second.CanonicalRef
+	}
+	if !joined {
+		t.Fatalf("edges = %+v, want the edge between last-depth nodes", view.Artifact.Edges)
+	}
+
+	// The closing edges count against the same edge budget.
+	_, err = readCanonicalGraphView(ctx, db, withCanonicalReadEdges(input, 2))
+	if err == nil || !strings.Contains(err.Error(), "has no matching derived_from edge in the bounded PostgreSQL view") {
+		t.Fatalf("budget-limited error = %v, want incomplete derivation scope", err)
+	}
+
+	// Depth 0 now shows the edges among the roots themselves.
+	roots, err := readCanonicalGraphView(ctx, db, CanonicalReadInput{
+		RootNodeIDs: []string{source.CanonicalRef, first.CanonicalRef},
+		MaxDepth:    0,
+		MaxNodes:    2,
+		MaxEdges:    1,
+	})
+	if err != nil {
+		t.Fatalf("depth-0 readCanonicalGraphView() error = %v", err)
+	}
+	if roots.Truncated || len(roots.Artifact.Nodes) != 2 || len(roots.Artifact.Edges) != 1 {
+		t.Fatalf("depth-0 view = truncated %t, %d nodes/%d edges, want false, 2/1", roots.Truncated, len(roots.Artifact.Nodes), len(roots.Artifact.Edges))
+	}
+}
+
+func TestReadCanonicalGraphViewZeroEdgeBudgetIsNodeOnly(t *testing.T) {
+	ctx := context.Background()
+	db := newMockSQLDB()
+	admission := admitCanonicalReadFixture(t, ctx, db, "canonical-read-node-only")
+	// The raw evidence node supports the source claim, so the roots are joined.
+	roots := append([]string{admission.CanonicalRef}, admission.RawEvidenceNodeIDs...)
+	input := CanonicalReadInput{RootNodeIDs: roots, MaxDepth: 0, MaxNodes: 8, MaxEdges: 0}
+
+	nodeOnly, err := readCanonicalGraphView(ctx, db, input)
+	if err != nil {
+		t.Fatalf("readCanonicalGraphView() error = %v", err)
+	}
+	if nodeOnly.Truncated || len(nodeOnly.Artifact.Nodes) != 2 || len(nodeOnly.Artifact.Edges) != 0 {
+		t.Fatalf("node-only view = truncated %t, %d nodes/%d edges, want false, 2/0", nodeOnly.Truncated, len(nodeOnly.Artifact.Nodes), len(nodeOnly.Artifact.Edges))
+	}
+
+	withEdge, err := readCanonicalGraphView(ctx, db, withCanonicalReadEdges(input, 1))
+	if err != nil {
+		t.Fatalf("readCanonicalGraphView(max edges 1) error = %v", err)
+	}
+	if withEdge.Truncated || len(withEdge.Artifact.Nodes) != 2 || len(withEdge.Artifact.Edges) != 1 {
+		t.Fatalf("edge view = truncated %t, %d nodes/%d edges, want false, 2/1", withEdge.Truncated, len(withEdge.Artifact.Nodes), len(withEdge.Artifact.Edges))
+	}
+}

@@ -137,3 +137,58 @@ func canonicalTestArtifact(t *testing.T) CanonicalArtifact {
 		},
 	}
 }
+
+func TestCanonicalArtifactValidatesRelationEndpoints(t *testing.T) {
+	// Fixture nodes: a and b are raw_evidence, c is a derived_claim.
+	for _, tc := range []struct {
+		name    string
+		sources []string // nodes turned into source_claim
+		edge    CanonicalEdge
+		wantErr string
+	}{
+		{name: "supports_claim raw to source", sources: []string{"b"}, edge: CanonicalEdge{From: "a", To: "b", Relation: CanonicalSupportsClaim}},
+		{name: "supports_claim to derived", edge: CanonicalEdge{From: "a", To: "c", Relation: CanonicalSupportsClaim}, wantErr: "requires raw_evidence -> source_claim"},
+		{name: "contradicts sorted", edge: CanonicalEdge{From: "a", To: "b", Relation: CanonicalContradicts}},
+		{name: "contradicts unsorted", edge: CanonicalEdge{From: "b", To: "a", Relation: CanonicalContradicts}, wantErr: "requires from < to"},
+		{name: "contradicts self", edge: CanonicalEdge{From: "a", To: "a", Relation: CanonicalContradicts}, wantErr: "requires from < to"},
+		{name: "supersedes source claims", sources: []string{"a", "b"}, edge: CanonicalEdge{From: "b", To: "a", Relation: CanonicalSupersedes}},
+		{name: "supersedes raw evidence", edge: CanonicalEdge{From: "b", To: "a", Relation: CanonicalSupersedes}, wantErr: "requires source_claim -> source_claim"},
+		{name: "supersedes self", sources: []string{"a"}, edge: CanonicalEdge{From: "a", To: "a", Relation: CanonicalSupersedes}, wantErr: "cannot link a node to itself"},
+		{name: "references source claims", sources: []string{"a", "b"}, edge: CanonicalEdge{From: "a", To: "b", Relation: CanonicalReferences}},
+		{name: "references derived", sources: []string{"a"}, edge: CanonicalEdge{From: "c", To: "a", Relation: CanonicalReferences}, wantErr: "requires source_claim -> source_claim"},
+		{name: "references self", sources: []string{"a"}, edge: CanonicalEdge{From: "a", To: "a", Relation: CanonicalReferences}, wantErr: "cannot link a node to itself"},
+		{name: "implements derived to source", sources: []string{"b"}, edge: CanonicalEdge{From: "c", To: "b", Relation: CanonicalImplements}},
+		{name: "implements from raw", sources: []string{"b"}, edge: CanonicalEdge{From: "a", To: "b", Relation: CanonicalImplements}, wantErr: "requires derived_claim -> source_claim"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			artifact := canonicalTestArtifact(t)
+			for i := range artifact.Nodes {
+				for _, id := range tc.sources {
+					if artifact.Nodes[i].ID == id {
+						artifact.Nodes[i].Kind = CanonicalSourceClaim
+					}
+				}
+			}
+			tc.edge.ID = "edge:test"
+			tc.edge.ProvenanceRef = "provenance:a"
+			artifact.Edges = append(artifact.Edges, tc.edge)
+			err := artifact.Validate()
+			if tc.wantErr == "" && err != nil {
+				t.Fatalf("Validate() error = %v, want nil", err)
+			}
+			if tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)) {
+				t.Fatalf("Validate() error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestCanonicalArtifactRejectsRepeatedRelationTriple(t *testing.T) {
+	artifact := canonicalTestArtifact(t)
+	repeated := artifact.Edges[0]
+	repeated.ID = "edge:repeated"
+	artifact.Edges = append(artifact.Edges, repeated)
+	if err := artifact.Validate(); err == nil || !strings.Contains(err.Error(), "repeats derived_from") {
+		t.Fatalf("Validate() error = %v, want repeated relation triple", err)
+	}
+}

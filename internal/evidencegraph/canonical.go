@@ -253,6 +253,7 @@ func (a CanonicalArtifact) Validate() error {
 
 	edges := make(map[string]CanonicalEdge, len(a.Edges))
 	derivedEdges := make(map[string]bool)
+	triples := make(map[string]bool, len(a.Edges))
 	for i, edge := range a.Edges {
 		if err := edge.validate(nodes, provenance); err != nil {
 			return fmt.Errorf("edge %d: %w", i, err)
@@ -260,6 +261,11 @@ func (a CanonicalArtifact) Validate() error {
 		if _, exists := edges[edge.ID]; exists {
 			return fmt.Errorf("duplicate edge %q", edge.ID)
 		}
+		triple := edge.From + "\x00" + edge.To + "\x00" + string(edge.Relation)
+		if triples[triple] {
+			return fmt.Errorf("edge %q repeats %s from %q to %q", edge.ID, edge.Relation, edge.From, edge.To)
+		}
+		triples[triple] = true
 		edges[edge.ID] = edge
 		if edge.Relation == CanonicalDerivedFrom {
 			derivedEdges[edge.From+"\x00"+edge.To] = true
@@ -356,6 +362,36 @@ func (e CanonicalEdge) validate(nodes map[string]CanonicalNode, provenance map[s
 	}
 	if _, ok := provenance[e.ProvenanceRef]; !ok {
 		return fmt.Errorf("provenance_ref %q is not defined", e.ProvenanceRef)
+	}
+	return e.validateEndpoints(nodes[e.From].Kind, nodes[e.To].Kind)
+}
+
+// validateEndpoints applies the endpoint rules that PostgreSQL guarantees for
+// every stored edge of a relation. derived_from parents have no common kind
+// rule; their targets are checked through derivation records.
+func (e CanonicalEdge) validateEndpoints(from, to CanonicalNodeKind) error {
+	var want [2]CanonicalNodeKind
+	switch e.Relation {
+	case CanonicalSupportsClaim:
+		want = [2]CanonicalNodeKind{CanonicalRawEvidence, CanonicalSourceClaim}
+	case CanonicalSupersedes, CanonicalReferences:
+		want = [2]CanonicalNodeKind{CanonicalSourceClaim, CanonicalSourceClaim}
+	case CanonicalImplements:
+		want = [2]CanonicalNodeKind{CanonicalDerivedClaim, CanonicalSourceClaim}
+	case CanonicalContradicts:
+		// Sorted distinct endpoints identify one symmetric pair.
+		if e.From >= e.To {
+			return fmt.Errorf("contradicts edge %q requires from < to", e.ID)
+		}
+		return nil
+	default:
+		return nil
+	}
+	if from != want[0] || to != want[1] {
+		return fmt.Errorf("%s edge %q requires %s -> %s, got %s -> %s", e.Relation, e.ID, want[0], want[1], from, to)
+	}
+	if e.From == e.To {
+		return fmt.Errorf("%s edge %q cannot link a node to itself", e.Relation, e.ID)
 	}
 	return nil
 }

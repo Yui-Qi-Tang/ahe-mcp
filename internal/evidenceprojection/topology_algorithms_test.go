@@ -32,6 +32,9 @@ func TestPrepareTopologyReportsDerivedCycle(t *testing.T) {
 
 func TestPrepareTopologyReportsSupersedesCycle(t *testing.T) {
 	artifact := projectionTestArtifact(t)
+	// supersedes links source claims; the 2-cycle is structural test input only.
+	artifact.Nodes[0].Kind = evidencegraph.CanonicalSourceClaim
+	artifact.Nodes[1].Kind = evidencegraph.CanonicalSourceClaim
 	artifact.Edges = append(artifact.Edges,
 		evidencegraph.CanonicalEdge{ID: "edge:a-b-supersedes", From: "source:a", To: "source:b", Relation: evidencegraph.CanonicalSupersedes, ProvenanceRef: "provenance:conflict"},
 		evidencegraph.CanonicalEdge{ID: "edge:b-a-supersedes", From: "source:b", To: "source:a", Relation: evidencegraph.CanonicalSupersedes, ProvenanceRef: "provenance:conflict"},
@@ -125,8 +128,8 @@ func TestPreparedTopologyFindPathUsesExplicitRelationScope(t *testing.T) {
 func TestPreparedTopologyConflictClustersMirrorCanonicalEdges(t *testing.T) {
 	artifact := projectionTestArtifact(t)
 	artifact.Edges = append(artifact.Edges,
-		evidencegraph.CanonicalEdge{ID: "edge:c-b-conflict", From: "source:c", To: "source:b", Relation: evidencegraph.CanonicalContradicts, ProvenanceRef: "provenance:conflict"},
-		evidencegraph.CanonicalEdge{ID: "edge:stale-self-conflict", From: "source:stale", To: "source:stale", Relation: evidencegraph.CanonicalContradicts, ProvenanceRef: "provenance:conflict"},
+		// Both stored edges point at c, so joining b needs the reverse direction.
+		evidencegraph.CanonicalEdge{ID: "edge:b-c-conflict", From: "source:b", To: "source:c", Relation: evidencegraph.CanonicalContradicts, ProvenanceRef: "provenance:conflict"},
 	)
 	if err := artifact.Validate(); err != nil {
 		t.Fatal(err)
@@ -138,8 +141,7 @@ func TestPreparedTopologyConflictClustersMirrorCanonicalEdges(t *testing.T) {
 
 	clusters := prepared.ConflictClusters()
 	want := []ConflictCluster{
-		{NodeIDs: []string{"source:a", "source:b", "source:c"}, EdgeIDs: []string{"edge:a-c-conflict", "edge:c-b-conflict"}},
-		{NodeIDs: []string{"source:stale"}, EdgeIDs: []string{"edge:stale-self-conflict"}},
+		{NodeIDs: []string{"source:a", "source:b", "source:c"}, EdgeIDs: []string{"edge:a-c-conflict", "edge:b-c-conflict"}},
 	}
 	if !reflect.DeepEqual(clusters, want) {
 		t.Fatalf("ConflictClusters() = %+v, want %+v", clusters, want)

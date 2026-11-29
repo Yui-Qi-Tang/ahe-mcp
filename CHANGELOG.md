@@ -113,6 +113,33 @@ and what a consumer has to do.
   `admitted_evidence`, and rejected/audit-only records add `decision` with the
   recorded reason. Initialize instructions and tool descriptions now state that
   only admitted records are evidence.
+- `open_canonical_read_view` now returns every in-scope edge between the
+  selected nodes. `max_depth` bounds which nodes are selected; before, edges
+  between two nodes first reached at the last depth were never read, so a view
+  could omit such an edge with `truncated: false`, and a derived node and its
+  parent both first reached at the last depth failed the whole open. These
+  edges count against `max_edges`; `truncated` is true when the budget omits
+  any. With `max_depth: 0` and positive `max_edges`, edges among the roots are
+  now returned. `max_edges: 0` (allowed only with `max_depth: 0`) still
+  requests a node-only view with `truncated: false`, as before. The same rule
+  applies to the bounded `graph` that core-records `get_proposition_members`
+  returns (depth 8, 1024 nodes, 4096 edges), so it can carry more edges and
+  report `graph_truncated: true` sooner. For the same input, a view can now
+  contain more edges, so its `snapshot_id` and handle can differ, and some
+  opens that failed now succeed. Input schemas are unchanged. The
+  `open_canonical_read_view` description now states the existing rule that a
+  derived or candidate node needs every AND parent and `derived_from` edge
+  inside the view, or the open fails; consumers that pin exact tool-list bytes
+  must re-pin it.
+- `CanonicalArtifact.Validate` now also rejects a repeated `(from, to,
+  relation)` and edges that break the endpoint rules PostgreSQL guarantees:
+  `supports_claim` raw evidence → source claim, `supersedes` and `references`
+  between two different source claims, `implements` derived claim → source
+  claim, `contradicts` with `from < to`. Stored data already satisfies them, so
+  PostgreSQL read views are unchanged; an artifact assembled elsewhere that
+  breaks them is now rejected.
+- `find_canonical_path` reports `relation_scope` deduplicated and sorted, the
+  set the search actually used, instead of echoing the request.
 
 ### Changes
 

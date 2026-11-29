@@ -684,7 +684,7 @@ func (s *Server) Tools() []ToolDefinition {
 		},
 		{
 			Name:        ToolOpenCanonicalReadView,
-			Description: "Materialize one bounded immutable canonical graph view from PostgreSQL and retain it under an instance-local cached handle; the handle can be evicted and is lost on process restart. Explicit use_state_mode=assessment_only omits the returned governance snapshot, not the cached full state or bounded artifact; full is the default.",
+			Description: "Materialize one bounded immutable canonical graph view from PostgreSQL and retain it under an instance-local cached handle; the handle can be evicted and is lost on process restart. A derived or candidate node needs every AND parent and its derived_from edge inside the view; otherwise the open fails instead of returning a partial derivation. Explicit use_state_mode=assessment_only omits the returned governance snapshot, not the cached full state or bounded artifact; full is the default.",
 			ReadOnly:    true,
 		},
 		{

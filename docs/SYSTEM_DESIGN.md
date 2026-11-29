@@ -109,7 +109,10 @@ A late failure can only move `started` to `failed`; it cannot overwrite a commit
 payloads, provenance, temporal data, integrity and derivations. It is not another
 authoritative persistent database.
 
-- Node kinds: `raw_evidence`, `source_claim`, `derived_claim`, `candidate`.
+- Node kinds: `raw_evidence`, `source_claim`, `derived_claim`, `candidate`. A `candidate`
+  node records a hypothesis with its complete AND parents; admission accepts the record, not
+  the hypothesis, and current-use policies block it (`unsupported_node_kind`). It is unrelated
+  to the pending candidate material that extraction produces.
 - Edges contain `from`, `to`, a relation and a provenance reference.
 - Payloads separately retain source content/location, claims, scope and target anchors.
   A title is not complete evidence.
@@ -119,6 +122,12 @@ authoritative persistent database.
   alone is not sufficient.
 
 The existence of a type does not mean a standard MCP writer can create it.
+`CanonicalArtifact.Validate` checks unique IDs, defined references, payload digests, complete
+derivation records with their `derived_from` edges, and the endpoint rules PostgreSQL guarantees
+for every stored edge: no repeated `(from, to, relation)`; `supports_claim` raw evidence → source
+claim; `supersedes` and `references` between two different source claims; `implements` derived
+claim → source claim; `contradicts` with `from < to`. `derived_from` parents have no common kind
+rule. Validate does not replace the native writers' review, authority and receipt checks.
 See [canonical.go](../internal/evidencegraph/canonical.go) for types,
 [external_source.go](../internal/evidenceingestion/external_source.go) for source
 contracts, and [migrations](../migrations) for persistence constraints.
@@ -213,12 +222,31 @@ prove a semantic contradiction, nor that every pair in the component contradicts
 Checks requiring a DAG must name the relation; the full evidence graph is not assumed acyclic.
 Process-local read-view handles bind the principal and DB/schema/role. They must be reopened
 after eviction or process restart. A bounded ReadView is not a complete global graph.
+Several different things are called a snapshot. A source snapshot (`source_snapshots`) is one
+stored source object revision. A read view is loaded inside one PostgreSQL Repeatable Read
+transaction, which is its read snapshot; `get_proposition_members` reports its transaction
+snapshot as `postgres_snapshot`. The view's `snapshot_id` is the SHA-256 of the assembled
+artifact content (`postgres-read-view:` prefix): it identifies what the view contains, not when
+it was read, so two reads with identical content share it. The handle also binds the owner,
+scope and governance digest. The returned `use_state` holds the governance snapshot of the
+roots, and the adapter below builds an in-memory `graph.Snapshot` from the artifact.
+`max_depth` bounds which nodes are selected around the roots; the view then holds every edge
+of the selected relations between those nodes. Those edges share the `max_edges` budget, and
+`truncated` reports any node or edge the budget omitted. `max_edges: 0`, allowed only with
+`max_depth: 0`, requests a node-only view and is not reported as truncation.
+A view never returns a derived or candidate node without its complete AND parents. If a parent
+or its `derived_from` edge is outside the view (beyond `max_depth`, cut by `max_nodes` or
+`max_edges`, excluded because `relations` omits `derived_from`, or absent from a node-only
+`max_edges: 0` view), the whole open fails rather than returning a partial derivation; widen
+the scope or include `derived_from`.
 
 ### Graph adapter example
 
 The adapter maps AHE records to the generic graph kernel without changing their IDs
 or relations. It sorts nodes and edges by ID, then calls `graph.Build` to create a
-snapshot. Canonical records remain in each graph node/edge's `Data` field. The relation
+snapshot. Each graph node/edge's `Data` field holds its `CanonicalNode` or `CanonicalEdge`
+(ID, kind or relation, and record references); payload, provenance, temporal and integrity
+records stay in the artifact. The relation
 filter is applied when an algorithm reads that snapshot.
 
 ```mermaid
