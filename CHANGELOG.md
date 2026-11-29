@@ -138,6 +138,8 @@ and what a consumer has to do.
   claim, `contradicts` with `from < to`. Stored data already satisfies them, so
   PostgreSQL read views are unchanged; an artifact assembled elsewhere that
   breaks them is now rejected.
+- `find_canonical_path` reports `relation_scope` deduplicated and sorted, the
+  set the search actually used, instead of echoing the request.
 
 ### Changes
 

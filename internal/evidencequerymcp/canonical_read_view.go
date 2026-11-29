@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -92,6 +93,14 @@ type GetCanonicalTopologyDiagnosticsResponse struct {
 	View             CanonicalReadViewDescriptor            `json:"view"`
 	Diagnostics      evidenceprojection.TopologyDiagnostics `json:"diagnostics"`
 	ConflictClusters []evidenceprojection.ConflictCluster   `json:"conflict_clusters"`
+}
+
+// pathRelationScope reports the relation set FindPath searched: FindPath
+// already rejected unknown relations, then deduplicates and sorts them.
+func pathRelationScope(relations []evidencegraph.CanonicalEdgeRelation) []evidencegraph.CanonicalEdgeRelation {
+	scope := slices.Clone(relations)
+	slices.Sort(scope)
+	return slices.Compact(scope)
 }
 
 type cachedCanonicalReadView struct {
@@ -266,7 +275,7 @@ func (s *Server) FindCanonicalPath(ctx context.Context, req FindCanonicalPathReq
 	return FindCanonicalPathResponse{
 		SchemaVersion: CanonicalReadViewQuerySchemaV1,
 		View:          canonicalReadViewDescriptor(cached),
-		RelationScope: append([]evidencegraph.CanonicalEdgeRelation(nil), req.Relations...),
+		RelationScope: pathRelationScope(req.Relations),
 		Witness:       witness,
 	}, nil
 }
