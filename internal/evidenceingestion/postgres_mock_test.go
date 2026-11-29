@@ -1287,12 +1287,13 @@ func mockQuery(_ context.Context, db *mockSQLDB, query string, args ...any) (sql
 		for _, id := range seenValues {
 			seen[id] = struct{}{}
 		}
+		between := strings.Contains(query, "AND to_node_id = ANY($1::text[])")
 		edges := make([]CanonicalGraphEdge, 0, len(db.canonicalGraphEdges))
 		for _, edge := range db.canonicalGraphEdges {
-			if _, fromSelected := frontier[edge.From]; !fromSelected {
-				if _, toSelected := frontier[edge.To]; !toSelected {
-					continue
-				}
+			_, fromSelected := frontier[edge.From]
+			_, toSelected := frontier[edge.To]
+			if between && !(fromSelected && toSelected) || !between && !fromSelected && !toSelected {
+				continue
 			}
 			if len(relations) > 0 {
 				if _, selected := relations[string(edge.Relation)]; !selected {

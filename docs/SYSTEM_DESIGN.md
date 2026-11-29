@@ -213,6 +213,15 @@ prove a semantic contradiction, nor that every pair in the component contradicts
 Checks requiring a DAG must name the relation; the full evidence graph is not assumed acyclic.
 Process-local read-view handles bind the principal and DB/schema/role. They must be reopened
 after eviction or process restart. A bounded ReadView is not a complete global graph.
+`max_depth` bounds which nodes are selected around the roots; the view then holds every edge
+of the selected relations between those nodes. Those edges share the `max_edges` budget, and
+`truncated` reports any node or edge the budget omitted. `max_edges: 0`, allowed only with
+`max_depth: 0`, requests a node-only view and is not reported as truncation.
+A view never returns a derived or candidate node without its complete AND parents. If a parent
+or its `derived_from` edge is outside the view (beyond `max_depth`, cut by `max_nodes` or
+`max_edges`, excluded because `relations` omits `derived_from`, or absent from a node-only
+`max_edges: 0` view), the whole open fails rather than returning a partial derivation; widen
+the scope or include `derived_from`.
 
 ### Graph adapter example
 

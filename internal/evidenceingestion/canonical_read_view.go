@@ -34,7 +34,9 @@ type CanonicalReadInput struct {
 }
 
 // CanonicalReadView is a repeatable-read projection around explicit roots.
-// Truncated reports budget truncation; MaxDepth remains an intentional scope.
+// MaxDepth bounds node selection; the view holds every in-scope edge between
+// its selected nodes unless the edge budget cuts it. Truncated reports budget
+// truncation; MaxDepth, and MaxEdges 0 (node-only, depth 0), remain intentional scopes.
 type CanonicalReadView struct {
 	UseState    *EvidenceUseProjection `json:"use_state,omitempty"`
 	Artifact    evidencegraph.CanonicalArtifact
@@ -166,7 +168,7 @@ func loadCanonicalReadArtifact(ctx context.Context, tx sqlTx, input CanonicalRea
 
 	for depth := 0; depth < input.MaxDepth && len(frontier) > 0; depth++ {
 		remaining := input.MaxEdges - len(edges)
-		batch, hasMore, err := queryCanonicalReadEdges(ctx, tx, frontier, input.Relations, sortedCanonicalReadEdgeIDs(edges), remaining)
+		batch, hasMore, err := queryCanonicalReadEdges(ctx, tx, canonicalReadEdgesTouchingSQL, frontier, input.Relations, sortedCanonicalReadEdgeIDs(edges), remaining)
 		if err != nil {
 			return evidencegraph.CanonicalArtifact{}, false, err
 		}
@@ -193,6 +195,21 @@ func loadCanonicalReadArtifact(ctx context.Context, tx sqlTx, input CanonicalRea
 		}
 	}
 
+	// Depth bounds which nodes are selected, not which edges among them are
+	// visible: the view carries every in-scope edge between selected nodes.
+	// MaxEdges 0 explicitly requests a node-only view, which is not truncation.
+	if input.MaxEdges > 0 {
+		closing, hasMore, err := queryCanonicalReadEdges(ctx, tx, canonicalReadEdgesBetweenSQL,
+			sortedCanonicalReadNodeIDs(selected), input.Relations, sortedCanonicalReadEdgeIDs(edges), input.MaxEdges-len(edges))
+		if err != nil {
+			return evidencegraph.CanonicalArtifact{}, false, err
+		}
+		truncated = truncated || hasMore
+		for _, edge := range closing {
+			edges[edge.id] = edge
+		}
+	}
+
 	artifact, err := assembleCanonicalReadArtifact(ctx, tx, sortedCanonicalReadNodeIDs(selected), edges, input.RootNodeIDs)
 	if err != nil {
 		return evidencegraph.CanonicalArtifact{}, false, err
@@ -200,10 +217,29 @@ func loadCanonicalReadArtifact(ctx context.Context, tx sqlTx, input CanonicalRea
 	return artifact, truncated, nil
 }
 
+const canonicalReadEdgesSelectSQL = `
+		SELECT canonical_edge_id, from_node_id, to_node_id, relation, provenance
+		FROM canonical_graph_edges`
+
+const canonicalReadEdgesFilterSQL = `
+		  AND (cardinality($2::text[]) = 0 OR relation = ANY($2::text[]))
+		  AND NOT (canonical_edge_id = ANY($3::text[]))
+		ORDER BY canonical_edge_id
+		LIMIT $4`
+
+// canonicalReadEdgesTouchingSQL expands the frontier in $1.
+const canonicalReadEdgesTouchingSQL = canonicalReadEdgesSelectSQL + `
+		WHERE (from_node_id = ANY($1::text[]) OR to_node_id = ANY($1::text[]))` + canonicalReadEdgesFilterSQL
+
+// canonicalReadEdgesBetweenSQL loads remaining edges among the selected nodes in $1.
+const canonicalReadEdgesBetweenSQL = canonicalReadEdgesSelectSQL + `
+		WHERE from_node_id = ANY($1::text[]) AND to_node_id = ANY($1::text[])` + canonicalReadEdgesFilterSQL
+
 func queryCanonicalReadEdges(
 	ctx context.Context,
 	tx sqlTx,
-	frontier []string,
+	query string,
+	nodes []string,
 	relations []evidencegraph.CanonicalEdgeRelation,
 	seen []string,
 	limit int,
@@ -212,15 +248,7 @@ func queryCanonicalReadEdges(
 	for i, relation := range relations {
 		relationValues[i] = string(relation)
 	}
-	rows, err := tx.query(ctx, `
-		SELECT canonical_edge_id, from_node_id, to_node_id, relation, provenance
-		FROM canonical_graph_edges
-		WHERE (from_node_id = ANY($1::text[]) OR to_node_id = ANY($1::text[]))
-		  AND (cardinality($2::text[]) = 0 OR relation = ANY($2::text[]))
-		  AND NOT (canonical_edge_id = ANY($3::text[]))
-		ORDER BY canonical_edge_id
-		LIMIT $4
-	`, frontier, relationValues, seen, limit+1)
+	rows, err := tx.query(ctx, query, nodes, relationValues, seen, limit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("querying bounded canonical edges: %w", err)
 	}
