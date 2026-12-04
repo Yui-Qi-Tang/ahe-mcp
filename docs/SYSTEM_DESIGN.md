@@ -210,7 +210,7 @@ URLs, provider links and manual-review-profile admission are not supported.
 Product migrations 47–48 preserve the product's existing ordinary and
 Supersession authority contracts while adding these independent receipts.
 Startup verifies receipt columns, constraints, guarded functions and triggers.
-Current role policy v12 retains relation-reviewer INSERT only on the edge and
+Current role policy v13 retains relation-reviewer INSERT only on the edge and
 two receipt tables. Its bounded governance helper lets references take the fence
 before endpoint/origin-proposal FK locks; it grants no direct head or node UPDATE.
 Trusted role credentials still do not authenticate a human conversation.
@@ -617,8 +617,8 @@ integrity checks without adding tables or changing policy v7. Configuration
 writes and workers use separate locks, allowing a new version during solving.
 The native worker applies an explicit currentness policy,
 localizes one contradictory condition set and recomputes changed snapshots.
-The current `ahe-consistency-worker` command requires explicit startup, schema 63
-and database role policy v12. Query exposes five consistency read tools;
+The current `ahe-consistency-worker` command requires explicit startup, schema 64
+and database role policy v13. Query exposes five consistency read tools;
 core-records appends watch configuration
 with a launcher-bound recorder. Neither endpoint executes semantic extraction or
 admission. See [product operation](CONSISTENCY.md) and
@@ -757,6 +757,8 @@ implement BM25, PathSim or a paper's scoring model.
 | `withdrawal-reviewer` | 4 single/batch withdrawal review/apply tools; preserves admitted history |
 | `source-assessment-reviewer` | 4 single/batch exact-snapshot assessment review/apply tools; no source rewrite |
 | `contradiction-reviewer` | 2 exact pair review/decision tools; no automatic truth or endpoint selection |
+| `contradiction-reopening-reviewer` | 2 exact review/apply tools reopening a rejected or audit-only pair; cites retained source spans; creates no edge |
+| `contradiction-withdrawal-reviewer` | 2 exact edge withdraw/restore review/apply tools; withdraw cites retained source spans; edge and approval preserved |
 | `endpoint-reviewer` | 3 exact endpoint review/admission/disposition tools; no collection or independent relations |
 | `core-records` | 6 identity/check/representation/watch record tools; no admission or solver execution during MCP calls |
 | `ahe-consistency-worker` | Separately started process using the core-records DB role; checks configured watches and persists diagnostic history |
@@ -769,7 +771,7 @@ schema, not row-level tenant isolation. Reviewer table ACLs still permit trusted
 ACLs alone do not prove that all direct SQL passes exact review. DB owners/superusers
 remain within the trusted operations boundary.
 
-MCP has its own migration ledger, currently through 63, and requires role policy v12.
+MCP has its own migration ledger, currently through 64, and requires role policy v13.
 Same-numbered migrations from another Core repository cannot be applied directly.
 Migration/runtime checks cover names,
 checksums and protected schema objects. Failures do not automatically delete data or

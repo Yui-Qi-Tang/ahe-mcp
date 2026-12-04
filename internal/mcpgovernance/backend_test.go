@@ -42,6 +42,44 @@ func TestGovernanceProfilesBindLauncherAndDenyOtherCapabilities(t *testing.T) {
 			}
 		}
 	}
+	edge, err := NewBackend(&pgxpool.Pool{}, p, "contradiction-withdrawal-reviewer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools := edge.Tools()
+	if len(tools) != 2 || tools[0].Name != "get_contradiction_withdrawal_review" || tools[1].Name != "apply_reviewed_contradiction_withdrawal" {
+		t.Fatal("edge withdrawal registry")
+	}
+	if _, ok := tools[0].InputSchema["properties"].(map[string]any)["basis_spans"]; !ok || slices.Contains(tools[0].InputSchema["required"].([]string), "basis_spans") {
+		t.Fatal("basis spans must be accepted and optional for restore")
+	}
+	for _, name := range []string{"prepare_contradiction_withdrawal_batch", "apply_reviewed_contradiction_withdrawal_batch", "apply_reviewed_withdrawal", "apply_reviewed_contradiction"} {
+		if _, err := edge.CallTool(context.Background(), name, json.RawMessage(`{}`)); !errors.Is(err, runtimeauth.ErrUnauthorized) {
+			t.Fatal("edge profile capability", name, err)
+		}
+	}
+	if _, err := edge.CallTool(context.Background(), "get_contradiction_withdrawal_review", json.RawMessage(`{"kind":"withdrawal"}`)); !errors.Is(err, runtimeauth.ErrUnauthorized) {
+		t.Fatal("edge profile accepted a claim withdrawal", err)
+	}
+	reopening, err := NewBackend(&pgxpool.Pool{}, p, "contradiction-reopening-reviewer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools = reopening.Tools()
+	if len(tools) != 2 || tools[0].Name != "get_contradiction_reopening_review" || tools[1].Name != "apply_reviewed_contradiction_reopening" {
+		t.Fatal("pair reopening registry")
+	}
+	for _, name := range []string{"prepare_contradiction_reopening_batch", "apply_reviewed_contradiction_withdrawal", "apply_reviewed_contradiction"} {
+		if _, err := reopening.CallTool(context.Background(), name, json.RawMessage(`{}`)); !errors.Is(err, runtimeauth.ErrUnauthorized) {
+			t.Fatal("reopening profile capability", name, err)
+		}
+	}
+	if _, err := reopening.CallTool(context.Background(), "get_contradiction_reopening_review", json.RawMessage(`{"kind":"contradiction_withdrawal"}`)); !errors.Is(err, runtimeauth.ErrUnauthorized) {
+		t.Fatal("reopening profile accepted an edge withdrawal", err)
+	}
+	if _, ok := (&Backend{kind: "withdrawal"}).Tools()[2].InputSchema["properties"].(map[string]any)["basis_spans"]; ok {
+		t.Fatal("claim withdrawal schema changed")
+	}
 	if _, err := NewBackend(&pgxpool.Pool{}, p, "legacy-operator"); err == nil {
 		t.Fatal("legacy profile enabled")
 	}

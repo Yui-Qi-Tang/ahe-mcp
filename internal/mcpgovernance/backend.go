@@ -1,4 +1,4 @@
-// Package mcpgovernance exposes two separately provisioned exact-review writers.
+// Package mcpgovernance exposes separately provisioned exact-review governance writers.
 package mcpgovernance
 
 import (
@@ -13,6 +13,13 @@ import (
 	"github.com/Yui-Qi-Tang/ahe-mcp/internal/mcpstdio"
 	"github.com/Yui-Qi-Tang/ahe-mcp/internal/runtimeauth"
 	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// edgeKind and reopenKind correct one contradiction decision. They have no
+// interim local records to migrate, so they expose no batch tools.
+const (
+	edgeKind   = "contradiction_withdrawal"
+	reopenKind = "contradiction_reopening"
 )
 
 type Backend struct {
@@ -35,6 +42,10 @@ func NewBackend(pool *pgxpool.Pool, p runtimeauth.Principal, profile string) (*B
 		kind = "withdrawal"
 	case "source-assessment-reviewer":
 		kind = "source_assessment"
+	case "contradiction-withdrawal-reviewer":
+		kind = edgeKind
+	case "contradiction-reopening-reviewer":
+		kind = reopenKind
 	default:
 		return nil, errors.New("unsupported governance reviewer profile")
 	}
@@ -52,6 +63,9 @@ func (b *Backend) CallTool(ctx context.Context, name string, args json.RawMessag
 	defer cancel()
 	var out any
 	var err error
+	if (b.kind == edgeKind || b.kind == reopenKind) && (name == "prepare_"+b.kind+"_batch" || name == "apply_reviewed_"+b.kind+"_batch") {
+		return nil, runtimeauth.NewUnauthorizedError("operation unavailable in governance profile")
+	}
 	switch name {
 	case "get_" + b.kind + "_review":
 		var req evidenceingestion.GovernanceRequest
@@ -125,6 +139,9 @@ func (b *Backend) Tools() []mcpstdio.Tool {
 	}
 	check := object(map[string]any{"assessed_field": text(200), "corrected_value": text(512), "assessment_id": text(200), "source_snapshot_id": text(200), "content_hash": text(200), "scope": text(200), "criterion": text(200), "result": map[string]any{"type": "string", "enum": []string{"pass", "fail", "inconclusive", "unknown"}}, "compared_revision": text(512), "material_ref": text(200), "limitations": texts(32)}, "assessment_id", "assessed_field", "corrected_value")
 	request := object(map[string]any{"migration_ref": text(512), "kind": map[string]any{"type": "string", "enum": []string{b.kind}}, "target_id": text(200), "operation": text(20), "expected_revision": map[string]any{"type": "integer", "minimum": 0}, "previous_event_id": text(200), "correction_ids": texts(32), "checks": map[string]any{"type": "array", "maxItems": 32, "items": check}, "material_ids": texts(32), "resolves_event_ids": texts(32), "method": text(512), "checker_name": text(200), "checker_version": text(200), "checked_at": text(64), "limitations": texts(32)}, "migration_ref", "previous_event_id", "method", "checker_name", "checker_version", "checked_at")
+	if b.kind == edgeKind || b.kind == reopenKind {
+		request["properties"].(map[string]any)["basis_spans"] = map[string]any{"type": "array", "minItems": 1, "maxItems": 32, "items": object(map[string]any{"extraction_view_id": text(200), "span_id": text(200)})}
+	}
 	decision := object(map[string]any{"request_id": text(200), "review": request, "expected_subject": text(200), "decision": map[string]any{"type": "string", "enum": []string{"approved"}}, "reason": text(2000)})
 	material := object(map[string]any{"identity": text(512), "revision": text(512), "content_hash": text(200)})
 	materials := map[string]any{"type": "array", "minItems": 1, "maxItems": 128, "items": material}
@@ -150,6 +167,18 @@ func (b *Backend) Tools() []mcpstdio.Tool {
 	manifest := object(map[string]any{"contract": text(100), "store_id": text(200), "items": map[string]any{"type": "array", "minItems": 1, "maxItems": 50, "items": manifestItem}})
 
 	ro, no, yes := true, false, true
+	if b.kind == reopenKind {
+		return []mcpstdio.Tool{
+			{Name: "get_" + b.kind + "_review", Description: "Read the exact native display for reopening one rejected or audit-only contradiction pair: target_id is that canonical contradiction proposal ID and operation is reopen. Requires basis_spans, exact persisted spans of either endpoint's sources. Returns the pair, its earlier decision, both endpoints' complete retained sources and the cited basis spans. A pair round can be reopened once. Show the complete unchanged subject to the human. No writes.", InputSchema: request, Annotations: mcpstdio.Annotations{ReadOnlyHint: &ro, DestructiveHint: &no, IdempotentHint: &yes}},
+			{Name: "apply_reviewed_" + b.kind, Description: "Apply only an explicit human approval of the unchanged native display. Submit exact display.request, expected_subject, stable request_id, decision=approved and human reason. Launcher binds reviewer. Preserve exact arguments for uncertain retries. Reopening creates no edge and blocks nothing: it only permits one further round for the same pair, which needs its own complete contradiction review with a new proposal_request_id. The earlier decision and receipt are retained.", InputSchema: object(map[string]any{"request_id": text(200), "review": request, "expected_subject": text(200), "decision": map[string]any{"type": "string", "enum": []string{"approved"}}, "reason": text(2000)}), Annotations: mcpstdio.Annotations{ReadOnlyHint: &no, DestructiveHint: &no, IdempotentHint: &yes}},
+		}
+	}
+	if b.kind == edgeKind {
+		return []mcpstdio.Tool{
+			{Name: "get_" + b.kind + "_review", Description: "Read the exact native display for withdrawing or restoring one admitted contradicts edge: target_id is the canonical edge ID. Returns the pair, its original approval, both endpoints' complete retained sources, the cited basis spans, history and per-edge CAS. operation=withdraw requires basis_spans, exact persisted spans of either endpoint's sources; operation=restore takes none and requires an active withdrawal. Show the complete unchanged subject to the human. No writes.", InputSchema: request, Annotations: mcpstdio.Annotations{ReadOnlyHint: &ro, DestructiveHint: &no, IdempotentHint: &yes}},
+			{Name: "apply_reviewed_" + b.kind, Description: "Apply only an explicit human approval of the unchanged native display. Submit exact display.request, expected_subject, stable request_id, decision=approved and human reason. Launcher binds reviewer. Preserve exact arguments for uncertain retries. The edge, its approval and both endpoints are retained; a withdrawn edge only stops blocking current use and decides no endpoint. Earlier refused admissions are not revisited.", InputSchema: object(map[string]any{"request_id": text(200), "review": request, "expected_subject": text(200), "decision": map[string]any{"type": "string", "enum": []string{"approved"}}, "reason": text(2000)}), Annotations: mcpstdio.Annotations{ReadOnlyHint: &no, DestructiveHint: &no, IdempotentHint: &yes}},
+		}
+	}
 	return []mcpstdio.Tool{
 		{Name: "prepare_" + b.kind + "_batch", Description: "Read-only preparation of versioned interim records. Verify store, target/hash/occurrence, historical review/checker separation, duplicates and explicit missing fields. Returns the exact item-set manifest, its subject, proposed per-item reasons and native displays. Show the historical records and unchanged native displays together. Checker fields are inapplicable for a purely human exclusion; unavailable history remains explicit missing fields. Verification-only records never create an exclusion or trusted truth label. Local historical approval does not approve this new display.", InputSchema: object(map[string]any{"items": map[string]any{"type": "array", "minItems": 1, "maxItems": 50, "items": object(map[string]any{"record": record, "reason": text(2000)})}}), Annotations: mcpstdio.Annotations{ReadOnlyHint: &ro, DestructiveHint: &no, IdempotentHint: &yes}},
 		{Name: "apply_reviewed_" + b.kind + "_batch", Description: "Apply only the explicitly human-approved subset, against the unchanged manifest and expected_manifest_subject, preserving each prepared native request, subject and proposed human reason. The receipt retains batch_subject. Changed subjects require new review; an unchanged original manifest can retry individual committed or unaffected items. Each item is its own transaction; mixed success/replay/conflict/failure is possible. Returns durable local-to-native mapping and history readback. Keep local enforcement until Query and the real current-use consumer are verified. Retry uncertain outcomes with identical arguments.", InputSchema: object(map[string]any{"manifest": manifest, "expected_manifest_subject": text(200), "approved_items": map[string]any{"type": "array", "minItems": 1, "maxItems": 50, "items": object(map[string]any{"record_id": text(200), "decision": decision})}}), Annotations: mcpstdio.Annotations{ReadOnlyHint: &no, DestructiveHint: &no, IdempotentHint: &yes}},

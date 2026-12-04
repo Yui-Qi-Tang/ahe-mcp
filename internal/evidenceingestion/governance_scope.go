@@ -176,10 +176,13 @@ func loadGovernanceScopeNodes(ctx context.Context, tx sqlTx, ids []string, paren
 }
 
 // loadGovernanceScopeContradictions reads every contradiction edge with an
-// endpoint in ids.
+// endpoint in ids, except edges whose newest reviewed edge event is a withdraw.
+// A withdrawn edge stays in the graph and its history; it only stops blocking.
 func loadGovernanceScopeContradictions(ctx context.Context, tx sqlTx, ids []string) ([]evidenceuse.Contradiction, error) {
 	out := []evidenceuse.Contradiction{}
-	rows, err := tx.query(ctx, `SELECT canonical_edge_id,from_node_id,to_node_id,provenance FROM canonical_graph_edges WHERE relation='contradicts' AND (from_node_id = ANY($1::text[]) OR to_node_id = ANY($1::text[])) ORDER BY canonical_edge_id LIMIT $2`, ids, governanceScopeMaxContradictions+1)
+	rows, err := tx.query(ctx, `SELECT canonical_edge_id,from_node_id,to_node_id,provenance FROM canonical_graph_edges WHERE relation='contradicts' AND (from_node_id = ANY($1::text[]) OR to_node_id = ANY($1::text[]))
+ AND coalesce((SELECT (e.body::jsonb->>'display')::jsonb #>> '{request,operation}' FROM canonical_contradiction_edge_events e WHERE e.target_id=canonical_edge_id ORDER BY e.revision DESC LIMIT 1),'') <> 'withdraw'
+ ORDER BY canonical_edge_id LIMIT $2`, ids, governanceScopeMaxContradictions+1)
 	if err != nil {
 		return nil, err
 	}

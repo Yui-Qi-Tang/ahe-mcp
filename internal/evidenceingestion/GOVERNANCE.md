@@ -271,8 +271,45 @@ Query exposes native receipt/display through the existing contradiction proposal
 and relation provenance records. Endpoints remain admitted; this relation alone
 neither decides which endpoint is false nor changes withdrawal/supersession.
 Current-use consumers still apply Batch 2's conflict policy. Component membership
-never manufactures pairwise edges. Legacy terminal pairs remain terminal; review
-reopening and erroneous-relation withdrawal need a separate lifecycle contract.
+never manufactures pairwise edges. A terminal decision is never rewritten.
+
+### Contradiction pair reopening (schema 64)
+
+A rejected or audit-only pair can be reviewed again after governance kind
+`contradiction_reopening` (`operation=reopen`, `expected_revision=0`) is approved
+for that proposal ID with 1–32 `basis_spans`, under the same span rule as edge
+withdrawal below. Each proposal round is reopened at most once. The event
+creates no edge and changes no use state. The next contradiction review of the
+pair is a new round: its proposal ID is derived from the reopening event, the
+database alone sets `reopens_proposal_id`, and the display carries
+`reopened_from`. That round is decided, receipted and replayed like any other;
+if it is rejected it can in turn be reopened. Legacy terminal pairs without a
+native receipt can be reopened the same way. The separately provisioned
+`contradiction-reopening-reviewer` exposes `get_contradiction_reopening_review`
+and `apply_reviewed_contradiction_reopening` and is the only profile with INSERT
+on `canonical_contradiction_pair_reopenings`.
+
+### Contradiction edge withdrawal (schema 64)
+
+An erroneously approved `contradicts` edge is corrected by an append-only event
+chain on the edge, never by deleting or rewriting it. Governance kind
+`contradiction_withdrawal` targets the canonical edge ID with `operation`
+`withdraw` or `restore`, strictly alternating under the usual revision CAS.
+A withdraw must cite 1–32 `basis_spans`: exact persisted spans of the sources of
+either endpoint, including AND ancestry. The database guard checks that each
+span exists, belongs to such a source and matches the displayed hash; whether the
+spans show the approval was mistaken is the reviewer's judgment. A restore takes
+no basis and requires an active withdrawal. While the newest event is a withdraw,
+current-use assessment omits the edge, so it no longer yields
+`active_contradiction`; the edge, its approval and receipts stay readable, and
+`get_evidence_governance_history` returns the chain. Nothing is retroactive:
+admissions refused while the pair was active must be submitted again.
+
+The separately provisioned `contradiction-withdrawal-reviewer` profile exposes
+`get_contradiction_withdrawal_review` and `apply_reviewed_contradiction_withdrawal`
+and is the only profile with INSERT on `canonical_contradiction_edge_events`.
+It has no batch tools, and cannot approve pairs, reopen pairs or withdraw
+claims. `supersedes` edges are outside this contract.
 
 ## Bounded intake conflict suggestions (Batch 4)
 

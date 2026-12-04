@@ -1,6 +1,6 @@
 # 歷史推導契約
 
-Product 開發版本：unreleased；schema **63**，role policy **v12**。這是程式契約，並非部署或真實證物允入紀錄。
+Product 開發版本：unreleased；schema **64**，role policy **v13**。這是程式契約，並非部署或真實證物允入紀錄。
 
 ## 用途與既有能力
 

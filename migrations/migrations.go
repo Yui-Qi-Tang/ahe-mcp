@@ -23,6 +23,7 @@ var requiredTablesByMigration = map[string][]string{
 	manualReviewProfileMigration:                 {"source_manual_review_profiles"},
 	historicalDerivationMigration:                {"canonical_historical_derivation_reviews"},
 	"000060_initial_lineage_registration.up.sql": {"canonical_initial_lineage_registrations"},
+	contradictionEdgeMigration:                   {"canonical_contradiction_edge_events", "canonical_contradiction_pair_reopenings"},
 	contradictionReviewMigration:                 {"canonical_contradiction_review_bindings"},
 	governanceMigration:                          {"evidence_governance_head", "canonical_withdrawal_events", "source_assessment_events"},
 	candidateRelationSourceMigration:             nil,
@@ -205,6 +206,8 @@ var requiredTablesByMigration = map[string][]string{
 var requiredTables = []string{
 	"source_manual_review_profiles",
 	"canonical_historical_derivation_reviews",
+	"canonical_contradiction_edge_events",
+	"canonical_contradiction_pair_reopenings",
 	"canonical_contradiction_review_bindings",
 	"evidence_governance_head", "canonical_withdrawal_events", "source_assessment_events",
 	"endpoint_disposition_review_bindings", "endpoint_review_requests", "supersession_review_bindings",

@@ -564,8 +564,29 @@ not relation approval. Only after an explicit human `approved`, `reject` or
 `audit_only` decision and reason, copy unchanged `display.request` as `review`
 and `subject` as `expected_subject` with a stable request ID. Launcher binds the
 reviewer. Preserve exact inputs for retries; changed subjects need new review.
-A getter reserves nothing. Terminal pairs cannot reopen; `exact_replay_only`
-is historical material, not new approval. Never duplicate nodes to bypass it.
+A getter reserves nothing. A decided pair is not reviewed again by itself;
+`exact_replay_only` is historical material, not new approval. Never duplicate
+nodes to bypass it.
+
+A rejected or audit-only pair is reopened only through the separately
+provisioned `contradiction-reopening-reviewer`
+(`get_contradiction_reopening_review`, `apply_reviewed_contradiction_reopening`).
+Use that pair's contradiction proposal ID as `target_id`, `operation=reopen`, and
+`basis_spans` under the same rule as edge withdrawal below. Show the complete
+native display with the earlier decision and wait for an explicit human decision
+and reason. Reopening creates no edge: afterwards run the ordinary contradiction
+review again with a new `proposal_request_id` and show its `reopened_from`.
+
+An erroneously approved `contradicts` edge is corrected only through the
+separately provisioned `contradiction-withdrawal-reviewer`
+(`get_contradiction_withdrawal_review`, `apply_reviewed_contradiction_withdrawal`).
+Use the canonical edge ID as `target_id`. A withdraw must cite `basis_spans`:
+exact persisted spans from either endpoint's retained sources that show the
+approval was mistaken; never invent or paraphrase them. Show the complete native
+display, including the original approval and the cited text, and wait for an
+explicit human decision and reason. Withdrawal keeps the edge and both
+endpoints, decides no endpoint and does not revisit earlier refusals; a restore
+needs its own review. If the tools are absent, stop and report it.
 
 Intake's read-only `suggest_intake_conflicts` can supply bounded candidates from
 a persisted statement occurrence. Inspect each matching basis, scan/return limits,

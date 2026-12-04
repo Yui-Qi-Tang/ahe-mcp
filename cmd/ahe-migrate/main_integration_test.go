@@ -44,10 +44,10 @@ func TestIntegrationRunAppliesAndVerifiesMigrations(t *testing.T) {
 	if first.Schema != fixture.targetSchema {
 		t.Fatalf("Schema = %q, want %q", first.Schema, fixture.targetSchema)
 	}
-	if first.AppliedMigrations != 63 {
-		t.Fatalf("AppliedMigrations = %d, want 63", first.AppliedMigrations)
+	if first.AppliedMigrations != 64 {
+		t.Fatalf("AppliedMigrations = %d, want 64", first.AppliedMigrations)
 	}
-	if first.LatestMigration != "000063_evidence_query_english_all_words.up.sql" {
+	if first.LatestMigration != "000064_contradiction_corrections.up.sql" {
 		t.Fatalf("LatestMigration = %q", first.LatestMigration)
 	}
 

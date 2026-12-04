@@ -10,7 +10,7 @@ import (
 )
 
 // PolicyVersion identifies the native ordinary/review authority policy, not Core's policy.
-const PolicyVersion = "ahe-mcp-database-role-policy/v12"
+const PolicyVersion = "ahe-mcp-database-role-policy/v13"
 
 // Profile identifies an implemented database capability set.
 type Profile string
@@ -43,6 +43,12 @@ const ProfileEndpointReviewer Profile = "endpoint-reviewer"
 const ProfileHistoricalDerivationReviewer Profile = "historical-derivation-reviewer"
 const ProfileWithdrawalReviewer Profile = "withdrawal-reviewer"
 const ProfileSourceAssessmentReviewer Profile = "source-assessment-reviewer"
+
+// ProfileContradictionWithdrawalReviewer appends reviewed withdraw/restore events on contradicts edges.
+const ProfileContradictionWithdrawalReviewer Profile = "contradiction-withdrawal-reviewer"
+
+// ProfileContradictionReopeningReviewer appends reviewed reopenings of rejected or audit-only contradiction pairs.
+const ProfileContradictionReopeningReviewer Profile = "contradiction-reopening-reviewer"
 const ProfileSupersessionReviewer Profile = "supersession-reviewer"
 const ProfileRepositoryIntake Profile = "repository-intake"
 
@@ -91,6 +97,8 @@ type Manifest struct {
 var queryTables = []string{
 	"admission_decisions",
 	"canonical_contradiction_admission_decisions",
+	"canonical_contradiction_edge_events",
+	"canonical_contradiction_pair_reopenings",
 	"canonical_contradiction_proposals",
 	"canonical_contradiction_review_bindings",
 	"canonical_derivation_parents",
@@ -195,7 +203,7 @@ var queryTables = []string{
 
 // ProfileNames returns implemented profile names only.
 func ProfileNames() []string {
-	return []string{string(ProfileInitialLineageReviewer), string(ProfileContradictionReviewer), string(ProfileWithdrawalReviewer), string(ProfileSourceAssessmentReviewer), string(ProfileQuery), string(ProfileIntake), string(ProfileSourceClaimReviewer), string(ProfileRelationReviewer), string(ProfileEndpointReviewer), string(ProfileHistoricalDerivationReviewer), string(ProfileRepositoryIntake), string(ProfileCoreRecords), string(ProfileSupersessionReviewer)}
+	return []string{string(ProfileInitialLineageReviewer), string(ProfileContradictionReviewer), string(ProfileWithdrawalReviewer), string(ProfileSourceAssessmentReviewer), string(ProfileQuery), string(ProfileIntake), string(ProfileSourceClaimReviewer), string(ProfileRelationReviewer), string(ProfileEndpointReviewer), string(ProfileHistoricalDerivationReviewer), string(ProfileRepositoryIntake), string(ProfileCoreRecords), string(ProfileSupersessionReviewer), string(ProfileContradictionWithdrawalReviewer), string(ProfileContradictionReopeningReviewer)}
 }
 
 // ParseProfile accepts an exact implemented profile without normalization.
@@ -218,7 +226,7 @@ func BuildManifest(profile Profile) (Manifest, error) {
 			privileges = append(privileges, PrivilegeInsert)
 		} else if profile == ProfileContradictionReviewer && table == "canonical_contradiction_review_bindings" {
 			privileges = append(privileges, PrivilegeInsert)
-		} else if profile == ProfileWithdrawalReviewer && table == "canonical_withdrawal_events" || profile == ProfileSourceAssessmentReviewer && table == "source_assessment_events" {
+		} else if profile == ProfileWithdrawalReviewer && table == "canonical_withdrawal_events" || profile == ProfileSourceAssessmentReviewer && table == "source_assessment_events" || profile == ProfileContradictionWithdrawalReviewer && table == "canonical_contradiction_edge_events" || profile == ProfileContradictionReopeningReviewer && table == "canonical_contradiction_pair_reopenings" {
 			privileges = append(privileges, PrivilegeInsert)
 		} else if profile == ProfileCoreRecords {
 			switch table {
@@ -281,7 +289,7 @@ func BuildManifest(profile Profile) (Manifest, error) {
 	if profile == ProfileSupersessionReviewer {
 		manifest.FunctionExecute = []string{"canonical_supersession_lock_targets_v1(text[])"}
 	}
-	if profile == ProfileInitialLineageReviewer || profile == ProfileSupersessionReviewer || profile == ProfileRelationReviewer || profile == ProfileContradictionReviewer || profile == ProfileWithdrawalReviewer || profile == ProfileSourceAssessmentReviewer || profile == ProfileEndpointReviewer || profile == ProfileHistoricalDerivationReviewer {
+	if profile == ProfileInitialLineageReviewer || profile == ProfileSupersessionReviewer || profile == ProfileRelationReviewer || profile == ProfileContradictionReviewer || profile == ProfileWithdrawalReviewer || profile == ProfileSourceAssessmentReviewer || profile == ProfileContradictionWithdrawalReviewer || profile == ProfileContradictionReopeningReviewer || profile == ProfileEndpointReviewer || profile == ProfileHistoricalDerivationReviewer {
 		manifest.FunctionExecute = append(manifest.FunctionExecute, "evidence_governance_lock_v1(regclass)")
 	}
 	return manifest, nil

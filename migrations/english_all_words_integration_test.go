@@ -14,6 +14,7 @@ const englishAllWordsMigration = "000063_evidence_query_english_all_words.up.sql
 
 func rollbackEnglishAllWordsMigrationForTest(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 	t.Helper()
+	rollbackContradictionEdgeForTest(t, ctx, pool)
 	down, err := os.ReadFile("000063_evidence_query_english_all_words.down.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +66,7 @@ func TestIntegrationEnglishAllWordsMigrationRoundTrip(t *testing.T) {
 	if _, err := ApplyUp(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 63 || status.LatestMigration != englishAllWordsMigration {
+	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 64 || status.LatestMigration != contradictionEdgeMigration {
 		t.Fatalf("reapplied migration63 readiness = %+v, %v", status, err)
 	}
 }

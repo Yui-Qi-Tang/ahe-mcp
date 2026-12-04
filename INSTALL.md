@@ -9,14 +9,15 @@ For architecture, authority, and algorithms, see [system design](docs/SYSTEM_DES
 ## Installation scope
 
 Build the reviewed source commit using the steps below. The current MCP schema
-is 62. Query/intake/source-reviewer inventories are 29/6/3. Separate
+is 64. Query/intake/source-reviewer inventories are 29/6/3. Separate
 `relation-reviewer`, `endpoint-reviewer` and `repository-intake` profiles expose
 4/3/2 tools. The separate `supersession-reviewer`, `initial-lineage-reviewer` and
-`contradiction-reviewer` each expose 2 tools; the independent
+`contradiction-reviewer` each expose 2 tools, as does
+`contradiction-withdrawal-reviewer` and `contradiction-reopening-reviewer`; the independent
 `historical-derivation-reviewer` also exposes 2 tools; `withdrawal-reviewer` and
 `source-assessment-reviewer` each expose 4 tools. `core-records` exposes six
-record/configuration tools. The full migration chain through 63 and role policy
-v12 are required. Do not perform a
+record/configuration tools. The full migration chain through 64 and role policy
+v13 are required. Do not perform a
 binary-only replacement against an older schema or reuse source-review
 credentials for endpoint/relation writes.
 
@@ -314,7 +315,7 @@ transferred to a different process/visibility cut.
 
 These are separately provisioned profiles, not extra source-reviewer tools.
 These profiles were introduced in migration 49; the current build requires the
-full migration chain through 63 and role policy v12. Provision or upgrade and
+full migration chain through 64 and role policy v13. Provision or upgrade and
 verify matching roles with the operator workflow above.
 For fresh installations, provision distinct fresh
 pairs for the new installation and verify each one, rather than rerunning
@@ -418,7 +419,7 @@ before choosing a flow. Provisioning a reviewer does not supply a valid
 replacement or a human decision, and successful replacement does not guarantee
 closure or current-use eligibility.
 
-The separately provisioned `supersession-reviewer` requires schema 63 / policy v12.
+The separately provisioned `supersession-reviewer` requires schema 64 / policy v13.
 Use the same protected launcher configuration as other reviewer profiles with
 its own fixed principal, bounded LOGIN and NOLOGIN group. Run
 `AHE_RUNTIME_PROFILE=supersession-reviewer ./bin/ahe-runtime-admin provision`
@@ -741,7 +742,7 @@ existing contracts.
 
 ## Upgrade
 
-This build requires schema **63** and database role policy **v12**. Updating a
+This build requires schema **64** and database role policy **v13**. Updating a
 schema-49 installation is **not** a binary-only replacement: migrations 50–53 add
 Core record and consistency-history tables. From schema 49, all profiles need
 SELECT on eleven new tables; from schema 52, five new diagnostic tables. Refresh
@@ -749,6 +750,18 @@ the authorized core-records writer grants as well. Migration 63 adds only the
 `ahe_english_all_words` text search configuration and its statement index, and
 drops the unused `english` statement index; it needs no server file and no
 grant change.
+
+From schema 63 / policy v12, apply migration 64 and upgrade every existing role
+to policy v13: all profiles gain SELECT on `canonical_contradiction_edge_events`
+and `canonical_contradiction_pair_reopenings`, making 104 Query tables. Migration
+64 adds those tables with their guards and triggers, and on
+`canonical_contradiction_proposals` adds `reopens_proposal_id`, a round-linking
+trigger, and replaces the one-proposal-per-pair unique constraint with one that
+also admits a reviewed further round. Migrations 1–63 and existing receipt bytes
+are unchanged. Only the new `contradiction-withdrawal-reviewer` and
+`contradiction-reopening-reviewer` profiles have INSERT on their respective
+table; provision them separately. Recorded edge events, reopenings or reopened
+rounds prevent the down migration.
 
 For a separately authorized upgrade, protect a backup, stop serving processes,
 record old/new commits, apply the product's `ahe-migrate`, and refresh the same
@@ -860,7 +873,7 @@ embedded migration names and checksums.
 - missing/invalid runtime principal, profile, role or schema: configure the
   protected launcher; do not inject replacement identity through tool arguments.
 - `legacy writer runtime profiles are not enabled`: this executable currently
-  accepts `core-records`, `intake`, `source-claim-reviewer`, `relation-reviewer`, `endpoint-reviewer`, `historical-derivation-reviewer`, `supersession-reviewer`, `initial-lineage-reviewer`, `withdrawal-reviewer`, `source-assessment-reviewer` or `repository-intake`; do not weaken the gate to recover old writer exposure.
+  accepts `core-records`, `intake`, `source-claim-reviewer`, `relation-reviewer`, `endpoint-reviewer`, `historical-derivation-reviewer`, `supersession-reviewer`, `initial-lineage-reviewer`, `withdrawal-reviewer`, `source-assessment-reviewer`, `contradiction-reviewer`, `contradiction-withdrawal-reviewer`, `contradiction-reopening-reviewer` or `repository-intake`; do not weaken the gate to recover old writer exposure.
 - schema/search-path rejection: pre-provision the exact private schema and
   remove fallback from the migration connection configuration, not from an
   existing database's ACLs.
@@ -874,8 +887,8 @@ embedded migration names and checksums.
 
 ## Independent contradiction reviewer
 
-The separately provisioned `contradiction-reviewer` requires schema 63 / policy
-v12. Its exact tools are `get_contradiction_review` and
+The separately provisioned `contradiction-reviewer` requires schema 64 / policy
+v13. Its exact tools are `get_contradiction_review` and
 `apply_reviewed_contradiction`. Provision a dedicated role/LOGIN and protected
 launcher configuration with this profile using the same runtime-admin procedure
 as the other reviewers. Source-node reviewer credentials do not authorize it.
@@ -890,6 +903,45 @@ Startup checks qualify the function body/owner/settings, trigger and constraints
 This preserves the existing database trust boundary: a receipt records a reviewer
 binding but cannot prove that a human read or semantically verified the display.
 
+### Contradiction edge withdrawal reviewer
+
+Correcting an erroneously approved pair uses the separate
+`contradiction-withdrawal-reviewer` (schema 64 / policy v13), provisioned with
+its own role/LOGIN and protected launcher configuration. Its exact tools are
+`get_contradiction_withdrawal_review` and `apply_reviewed_contradiction_withdrawal`;
+it has no batch tools. `target_id` is the canonical `contradicts` edge ID.
+`operation=withdraw` requires 1–32 `basis_spans` (`extraction_view_id`,
+`span_id`) taken from the retained sources of either endpoint;
+`operation=restore` takes none and requires an active withdrawal.
+
+The role gains SELECT on the shipping tables, INSERT only on
+`canonical_contradiction_edge_events`, and EXECUTE only on
+`evidence_governance_lock_v1(regclass)`. A migration-owned guard checks the
+revision chain, the edge and every cited span. Contradiction-reviewer and
+claim withdrawal-reviewer credentials do not authorize it, and it cannot approve
+pairs, withdraw claims or write nodes or edges.
+
+### Contradiction pair reopening reviewer
+
+A rejected or audit-only pair is reviewed again only after the separate
+`contradiction-reopening-reviewer` (schema 64 / policy v13) records a reopening.
+Its exact tools are `get_contradiction_reopening_review` and
+`apply_reviewed_contradiction_reopening`; it has no batch tools. `target_id` is
+the terminal contradiction proposal ID, `operation` is `reopen`, and 1–32
+`basis_spans` from the retained sources of either endpoint are required. Each
+proposal round can be reopened once.
+
+Reopening creates no edge and changes no use state. Afterwards the ordinary
+`contradiction-reviewer` reviews the same pair as a new round: use a new
+`proposal_request_id`; the display shows `reopened_from`, and the round has its
+own proposal ID, decision and receipt. The earlier decision stays unchanged.
+
+The role gains SELECT on the shipping tables, INSERT only on
+`canonical_contradiction_pair_reopenings`, and EXECUTE only on
+`evidence_governance_lock_v1(regclass)`. It cannot write proposals, decisions,
+edges or edge events; a migration-owned trigger alone links a new round to the
+proposal it reopens.
+
 Review the complete returned display, including endpoints, retained sources,
 rationale, scope/conditions and requested symmetric effect. After an explicit
 independent human decision, copy `display.request` unchanged as `review`, copy
@@ -897,8 +949,8 @@ independent human decision, copy `display.request` unchanged as `review`, copy
 `reject`, or `audit_only`) and `decision_reason`. The launcher binds identity.
 Getter calls are read-only and do not reserve a pair. Any governance revision
 change requires fresh review for a new decision; exact retry returns its original
-receipt even after later governance changes. Pair-v1 terminal decisions cannot
-reopen or remove relations. Query's existing contradiction proposal and relation
+receipt even after later governance changes. A pair-v1 decision never reopens
+or removes a relation by itself; see the two correction reviewers below. Query's existing contradiction proposal and relation
 provenance tools expose the receipt and the actual pair, never an inferred clique.
 
 A schema-58/policy-v9 installation needs migration 59 and policy v10. Upgrade and
