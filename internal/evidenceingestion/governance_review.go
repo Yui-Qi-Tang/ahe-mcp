@@ -41,6 +41,9 @@ type GovernanceRequest struct {
 	CheckerVersion   string                    `json:"checker_version,omitempty"`
 	CheckedAt        string                    `json:"checked_at,omitempty"`
 	Limitations      []string                  `json:"limitations"`
+	// BasisSpans is used only by contradiction_withdrawal. It stays out of the
+	// JSON of other kinds so their existing subjects and receipts keep their bytes.
+	BasisSpans []GovernanceSpanRef `json:"basis_spans,omitempty"`
 }
 
 // GovernanceSource retains the original envelope and exact bytes. No verbatim
@@ -69,6 +72,9 @@ type GovernanceDisplay struct {
 	Corrections []CanonicalQueryResult   `json:"corrections"`
 	History     []GovernanceEventSummary `json:"history"`
 	Limitations []string                 `json:"limitations"`
+	// Contradiction and Basis are present only for contradiction_withdrawal.
+	Contradiction *GovernanceContradictionEdge `json:"contradiction,omitempty"`
+	Basis         []GovernanceBasisSpan        `json:"basis,omitempty"`
 }
 type GovernanceReview struct {
 	Subject string            `json:"subject"`
@@ -119,6 +125,10 @@ func governanceTable(kind string) (string, error) {
 		return "canonical_withdrawal_events", nil
 	case "source_assessment":
 		return "source_assessment_events", nil
+	case governanceKindContradictionWithdrawal:
+		return "canonical_contradiction_edge_events", nil
+	case governanceKindContradictionReopening:
+		return "canonical_contradiction_pair_reopenings", nil
 	}
 	return "", fmt.Errorf("unsupported governance kind %q", kind)
 }
@@ -137,6 +147,12 @@ func validateGovernanceRequest(r GovernanceRequest) error {
 			}
 			seen[id] = true
 		}
+	}
+	if r.Kind == governanceKindContradictionWithdrawal || r.Kind == governanceKindContradictionReopening {
+		return validateContradictionCorrectionRequest(r)
+	}
+	if len(r.BasisSpans) > 0 {
+		return fmt.Errorf("basis spans apply only to contradiction corrections")
 	}
 	if r.Kind == "withdrawal" {
 		if (r.Operation != "withdraw" && r.Operation != "restore") || len(r.Checks)+len(r.MaterialIDs)+len(r.ResolvesEventIDs) > 0 || r.Method != "" || r.CheckerName != "" || r.CheckerVersion != "" || r.CheckedAt != "" {
@@ -255,6 +271,10 @@ func loadGovernanceReview(ctx context.Context, tx sqlTx, req GovernanceRequest) 
 				return GovernanceReview{}, fmt.Errorf("correction must reference an admitted claim")
 			}
 			d.Corrections = append(d.Corrections, c)
+		}
+	} else if req.Kind == governanceKindContradictionWithdrawal || req.Kind == governanceKindContradictionReopening {
+		if err := loadContradictionCorrectionDisplay(ctx, tx, req, op, &d); err != nil {
+			return GovernanceReview{}, err
 		}
 	} else {
 		s, err := loadGovernanceSource(ctx, tx, req.TargetID)
@@ -510,6 +530,10 @@ func normalizeGovernanceRequest(r GovernanceRequest) GovernanceRequest {
 	}
 	if r.Limitations == nil {
 		r.Limitations = []string{}
+	}
+	if len(r.BasisSpans) == 0 {
+		// Omitted from JSON when empty, so a stored request decodes as nil.
+		r.BasisSpans = nil
 	}
 	r.Checks = slices.Clone(r.Checks)
 	for i := range r.Checks {

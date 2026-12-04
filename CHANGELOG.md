@@ -2,7 +2,7 @@
 
 ## Unreleased — current baseline
 
-The current development build requires schema **63** and role policy **v12**.
+The current development build requires schema **64** and role policy **v13**.
 This summary covers implemented changes since the dated entries below; it is
 not a release announcement.
 
@@ -12,6 +12,41 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Schema 64 / role policy v13 (reviewed contradiction corrections: edge
+  withdrawal and pair reopening):
+  `get_query_contract` returns `expected_migration:
+  000064_contradiction_corrections.up.sql` (was
+  `000063_evidence_query_english_all_words.up.sql`) and `role_policy:
+  ahe-mcp-database-role-policy/v13` (was `v12`). Consumers that pin this
+  response must re-pin it. `get_evidence_governance_history` accepts the new
+  `kind` value `contradiction_withdrawal`, with the `contradicts` edge ID as
+  `target_id`; this changes its input schema, so consumers that pin exact
+  schema bytes must re-pin it. A `contradicts` edge whose newest reviewed edge
+  event is `withdraw` is no longer listed under `contradictions` in
+  `get_evidence_use_state`, `check_current_evidence_plan` and the bundled
+  use state, and no longer yields `active_contradiction` or
+  `unknown_conflict_peer` for its endpoints; a later `restore` lists it again.
+  Field names, reason codes and `evidence-use-projection/v2` are unchanged.
+  The edge stays in the canonical graph and in relation reads. Only the new
+  `contradiction-withdrawal-reviewer` ingestion profile can write these
+  events, through `get_contradiction_withdrawal_review` and
+  `apply_reviewed_contradiction_withdrawal`; every other profile reads the
+  table only. A rejected or audit-only contradiction pair can now be reopened
+  once per round by the new `contradiction-reopening-reviewer` profile
+  (`get_contradiction_reopening_review`,
+  `apply_reviewed_contradiction_reopening`), citing retained source spans.
+  `get_evidence_governance_history` also accepts `kind:
+  contradiction_reopening` with the reopened proposal ID as `target_id`.
+  After a reopening, `get_contradiction_review` returns a new pending round
+  with a different proposal ID and an added `display.reopened_from` object;
+  one pair can therefore have several contradiction proposals, at most one
+  of them admitted. Reopening alone changes no use state. New pending
+  contradiction review displays carry a reworded `limitations` sentence, so
+  their subjects differ from ones computed by an older build; stored receipts
+  are unchanged. Apart from the Query changes listed above
+  (`get_query_contract` response and the `get_evidence_governance_history`
+  `kind` enum), the tool inventories and input schemas of the existing Query
+  and ingestion profiles are unchanged.
 - `d542450` (schema 62): governance assessments report
   `projection_version: evidence-use-projection/v2` instead of `v1`. v2 adds the
   `historical_derivation` and `unknown_derivation_use_class` reasons on excluded

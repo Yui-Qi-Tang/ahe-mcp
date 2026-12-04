@@ -23,7 +23,7 @@ func rollbackCandidateRelationSourceForTest(t *testing.T, ctx context.Context, p
 	defer tx.Rollback(ctx)
 	// Revert dependent lifecycle objects and their ledger entry before schema55.
 	// Native down guards still refuse populated review or relation history.
-	for _, migration := range []string{"000063_evidence_query_english_all_words", "000062_manual_review_profile", "000061_historical_derivation", "000060_initial_lineage_registration", "000059_reviewed_contradictions", "000058_evidence_governance", "000057_reviewed_derivation_parent_limit", "000056_reviewed_lifecycle_writers", "000055_evidence_ingestion_candidate_relation_source"} {
+	for _, migration := range []string{"000064_contradiction_corrections", "000063_evidence_query_english_all_words", "000062_manual_review_profile", "000061_historical_derivation", "000060_initial_lineage_registration", "000059_reviewed_contradictions", "000058_evidence_governance", "000057_reviewed_derivation_parent_limit", "000056_reviewed_lifecycle_writers", "000055_evidence_ingestion_candidate_relation_source"} {
 		down, err := os.ReadFile(migration + ".down.sql")
 		if err != nil {
 			t.Fatal(err)
@@ -72,7 +72,7 @@ func TestIntegrationCandidateRelationUpgrade54PreservesHistory(t *testing.T) {
 	after := ordinaryFenceRows(t, ctx, pool)
 	// Compare the original relation columns; new nullable provenance is not an old data change.
 	var relationRows string
-	if err := pool.QueryRow(ctx, `SELECT jsonb_agg(to_jsonb(r)-'source_proposal_occurrence_id' ORDER BY to_jsonb(r)::text)::text FROM canonical_contradiction_proposals r`).Scan(&relationRows); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT jsonb_agg(to_jsonb(r)-'source_proposal_occurrence_id'-'reopens_proposal_id' ORDER BY to_jsonb(r)::text)::text FROM canonical_contradiction_proposals r`).Scan(&relationRows); err != nil {
 		t.Fatal(err)
 	}
 	after["canonical_contradiction_proposals"] = relationRows
@@ -82,7 +82,7 @@ func TestIntegrationCandidateRelationUpgrade54PreservesHistory(t *testing.T) {
 		}
 	}
 	status, err := VerifyCurrentInSchema(ctx, pool, schema)
-	if err != nil || status.AppliedMigrations != 63 {
+	if err != nil || status.AppliedMigrations != 64 {
 		t.Fatalf("upgraded readiness: %+v %v", status, err)
 	}
 	replay, err := evidenceingestion.SubmitCanonicalContradictionProposal(ctx, pool, evidenceingestion.CanonicalContradictionProposalInput{RequestID: "research-REPEATABLE READ", NodeAID: a, NodeBID: b, Rationale: "The supplied statements disagree.", ProducerName: "frozen-lab-fixture", ProducerVersion: "v1"})

@@ -88,7 +88,8 @@ work remain separate under the contracts below.
   `source-claim-reviewer`, `repository-intake`, `endpoint-reviewer`,
   `historical-derivation-reviewer`,
   `supersession-reviewer`, `initial-lineage-reviewer`, `relation-reviewer`,
-  `withdrawal-reviewer`, `source-assessment-reviewer` and `contradiction-reviewer`.
+  `withdrawal-reviewer`, `source-assessment-reviewer`, `contradiction-reviewer`,
+  `contradiction-withdrawal-reviewer` and `contradiction-reopening-reviewer`.
   Bounded exact-reviewed derived/code endpoints use the
   endpoint profile. Exact fresh-v2 replacement uses the separate supersession
   reviewer; generic derived admission and repository activation
@@ -266,8 +267,22 @@ request ID. Launcher supplies reviewer identity. Preserve all inputs for retry.
 
 A single symmetric pair is stored, with no false-endpoint choice or implied
 pairwise edges across a component. `exact_replay_only` is historical material,
-not new approval or current-use permission. Rejected/audit-only pairs cannot be
-reopened. Correcting an erroneous relation requires a future explicit lifecycle;
+not new approval or current-use permission. A rejected/audit-only pair is
+reviewed again only after the separately provisioned
+`contradiction-reopening-reviewer` (`get_contradiction_reopening_review`,
+`apply_reviewed_contradiction_reopening`) records an explicit human reopening
+that cites exact retained spans of the endpoints' sources. Reopening creates no
+edge; the pair then needs a complete new contradiction review with a new
+proposal request ID, and the earlier decision stays unchanged. An erroneously approved `contradicts` edge is corrected only by a
+reviewed `contradiction_withdrawal` event on that edge: withdraw cites exact
+retained spans of the endpoints' sources, restore needs an active withdrawal,
+and neither deletes the edge, picks a false endpoint or revisits earlier
+refusals. Use only the separately provisioned
+`contradiction-withdrawal-reviewer` (`get_contradiction_withdrawal_review`,
+`apply_reviewed_contradiction_withdrawal`), with the edge ID as `target_id`,
+the unchanged review and subject, a stable request ID and an explicit human
+reason. Approving the pair does not approve its withdrawal, nor the reverse.
+Other relations have no correction lifecycle;
 do not manufacture duplicate nodes. Legacy contradiction writers remain internal
 and disabled in standard profiles. Query exposes actual edges and review receipts.
 

@@ -172,6 +172,8 @@ type authorityProcessLogin struct {
 type authorityProcessFixture struct {
 	initialLineage   authorityProcessLogin
 	contradiction    authorityProcessLogin
+	edgeWithdrawal   authorityProcessLogin
+	pairReopening    authorityProcessLogin
 	withdrawal       authorityProcessLogin
 	sourceAssessment authorityProcessLogin
 	supersession     authorityProcessLogin
@@ -241,6 +243,12 @@ func newAuthorityProcessFixture(t *testing.T, ctx context.Context, databaseURL s
 	}
 	for _, profile := range append([]dbrole.Profile{dbrole.ProfileQuery, dbrole.ProfileIntake}, extraProfiles...) {
 		label := strings.ReplaceAll(string(profile), "-", "_")
+		if profile == dbrole.ProfileContradictionWithdrawalReviewer {
+			label = "edge_withdrawal" // the full name exceeds PostgreSQL's 63-byte role limit
+		}
+		if profile == dbrole.ProfileContradictionReopeningReviewer {
+			label = "pair_reopening" // same limit
+		}
 		group := "ahe_stdio_" + label + "_group_" + suffix
 		login := "ahe_stdio_" + label + "_login_" + suffix
 		password := stdioRandomHex(t, 24)
@@ -281,6 +289,10 @@ func newAuthorityProcessFixture(t *testing.T, ctx context.Context, databaseURL s
 			fixture.sourceAssessment = binding
 		} else if profile == dbrole.ProfileContradictionReviewer {
 			fixture.contradiction = binding
+		} else if profile == dbrole.ProfileContradictionWithdrawalReviewer {
+			fixture.edgeWithdrawal = binding
+		} else if profile == dbrole.ProfileContradictionReopeningReviewer {
+			fixture.pairReopening = binding
 		} else if profile == dbrole.ProfileInitialLineageReviewer {
 			fixture.initialLineage = binding
 		} else if profile == dbrole.ProfileSupersessionReviewer {

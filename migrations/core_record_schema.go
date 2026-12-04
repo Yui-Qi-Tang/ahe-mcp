@@ -145,6 +145,8 @@ func verifyFixedCoreSchemaObjects(ctx context.Context, db tableQueryer, migratio
 			ownerTable = "source_manual_review_profiles"
 		case historicalDerivationMigration:
 			ownerTable = "canonical_historical_derivation_reviews"
+		case contradictionEdgeMigration:
+			ownerTable = "canonical_contradiction_edge_events"
 		case contradictionReviewMigration:
 			ownerTable = "canonical_contradiction_review_bindings"
 		case governanceMigration:

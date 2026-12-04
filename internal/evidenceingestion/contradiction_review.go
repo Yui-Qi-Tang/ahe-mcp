@@ -42,8 +42,48 @@ type ContradictionReviewDisplay struct {
 	NodeA              CanonicalQueryResult           `json:"node_a"`
 	NodeB              CanonicalQueryResult           `json:"node_b"`
 	SourceProposal     *ProposalQueryResult           `json:"source_proposal,omitempty"`
-	Sources            []GovernanceSource             `json:"sources"`
-	Limitations        string                         `json:"limitations"`
+	// ReopenedFrom is the previous decided round when this proposal exists
+	// only because that round was reopened.
+	ReopenedFrom *ContradictionReopenedRound `json:"reopened_from,omitempty"`
+	Sources      []GovernanceSource          `json:"sources"`
+	Limitations  string                      `json:"limitations"`
+}
+
+// ContradictionReopenedRound identifies a rejected or audit-only round and the
+// reviewed reopening event that permits one further round for the same pair.
+type ContradictionReopenedRound struct {
+	ProposalID       string `json:"proposal_id"`
+	Outcome          string `json:"outcome"`
+	DecisionBy       string `json:"decision_by"`
+	DecisionReason   string `json:"decision_reason"`
+	ReopeningEventID string `json:"reopening_event_id"`
+}
+
+// reopenedContradictionProposalID is the identity of the round a reopening
+// event permits. The database derives the same value before linking the round.
+func reopenedContradictionProposalID(reopeningEventID string) string {
+	return CanonicalContradictionProposalIDPrefix + hashHex([]byte("canonical_contradiction_reopened_proposal\x00"+reopeningEventID))
+}
+
+// currentContradictionRound follows reviewed reopenings from the pair's first
+// proposal to the round a new review decides.
+func currentContradictionRound(ctx context.Context, tx sqlQueryer, first string) (string, *ContradictionReopenedRound, error) {
+	id := first
+	var from *ContradictionReopenedRound
+	for {
+		round := ContradictionReopenedRound{ProposalID: id}
+		err := tx.queryRow(ctx, `SELECT r.event_id,p.admission_outcome,coalesce(d.decision_by,''),coalesce(d.decision_reason,'')
+ FROM canonical_contradiction_pair_reopenings r JOIN canonical_contradiction_proposals p ON p.canonical_contradiction_proposal_id=r.target_id
+ LEFT JOIN canonical_contradiction_admission_decisions d ON d.canonical_contradiction_proposal_id=p.canonical_contradiction_proposal_id
+ WHERE r.target_id=$1`, id).Scan(&round.ReopeningEventID, &round.Outcome, &round.DecisionBy, &round.DecisionReason)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return id, from, nil
+		}
+		if err != nil {
+			return "", nil, err
+		}
+		from, id = &round, reopenedContradictionProposalID(round.ReopeningEventID)
+	}
 }
 
 type ContradictionReview struct {
@@ -115,6 +155,10 @@ func loadContradictionReview(ctx context.Context, tx sqlTx, req ContradictionRev
 	if _, err = tx.exec(ctx, `SET LOCAL row_security=off`); err != nil {
 		return ContradictionReview{}, err
 	}
+	var reopenedFrom *ContradictionReopenedRound
+	if prepared.proposalID, reopenedFrom, err = currentContradictionRound(ctx, tx, prepared.proposalID); err != nil {
+		return ContradictionReview{}, err
+	}
 	receipt, err := readContradictionReviewReceipt(ctx, tx, "proposal_id", prepared.proposalID)
 	if err == nil {
 		if !reflect.DeepEqual(receipt.Display.Request, req) {
@@ -159,7 +203,7 @@ func loadContradictionReview(ctx context.Context, tx sqlTx, req ContradictionRev
 		p = old
 		req.ProposalRequestID = old.RequestID
 	}
-	d := ContradictionReviewDisplay{Contract: ContradictionReviewV1, Request: req, Proposal: p, Sources: []GovernanceSource{}, Limitations: "Exact retained records and available source material only; scope and conditions are human declarations, not proven semantic incompatibility. Retention does not establish provider correspondence, extraction completeness or truth. This symmetric pair chooses no false endpoint, withdraws neither endpoint, infers no other edges and cannot reopen a terminal pair. Any governance revision change requires new review; historical replay grants no current-use permission."}
+	d := ContradictionReviewDisplay{Contract: ContradictionReviewV1, Request: req, Proposal: p, ReopenedFrom: reopenedFrom, Sources: []GovernanceSource{}, Limitations: "Exact retained records and available source material only; scope and conditions are human declarations, not proven semantic incompatibility. Retention does not establish provider correspondence, extraction completeness or truth. This symmetric pair chooses no false endpoint, withdraws neither endpoint, infers no other edges and does not itself reopen a terminal pair. Any governance revision change requires new review; historical replay grants no current-use permission."}
 	if err = tx.queryRow(ctx, `SELECT store_id,revision FROM evidence_governance_head WHERE singleton`).Scan(&d.StoreID, &d.GovernanceRevision); err != nil {
 		return ContradictionReview{}, err
 	}
