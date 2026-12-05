@@ -363,6 +363,11 @@ func loadCanonicalEdgeCollisionCandidates(
 	return result, nil
 }
 
+// canonicalGraphNodeRowMatches reports whether the persisted node has the
+// expected body. A raw evidence node first materialized by another proposal
+// keeps that proposal's span list in origin_refs, so for such a node the list
+// is not compared: it only has to name the node's own span. Every other field,
+// including the producer, still has to match.
 func canonicalGraphNodeRowMatches(
 	ctx context.Context,
 	db sqlQueryer,
@@ -391,9 +396,17 @@ func canonicalGraphNodeRowMatches(
 			(
 				node_kind = $2
 				AND payload = $3::jsonb
-				AND provenance = $4::jsonb
 				AND temporal = $5::jsonb
 				AND integrity = $6::jsonb
+				AND (
+					provenance = $4::jsonb
+					OR (
+						node_kind = 'raw_evidence'
+						AND origin_proposal_occurrence_id <> $7
+						AND provenance - 'origin_refs' = $4::jsonb - 'origin_refs'
+						AND jsonb_exists(provenance -> 'origin_refs', payload ->> 'span_locator')
+					)
+				)
 			),
 			origin_proposal_occurrence_id
 		FROM canonical_graph_nodes
@@ -405,6 +418,7 @@ func canonicalGraphNodeRowMatches(
 		string(provenance),
 		string(temporal),
 		string(integrity),
+		expected.OriginProposalOccurrenceID,
 	).Scan(&matches, &originProposalID)
 	if err != nil {
 		return "", false, err

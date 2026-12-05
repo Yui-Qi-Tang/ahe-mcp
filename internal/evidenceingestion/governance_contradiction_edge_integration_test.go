@@ -304,3 +304,68 @@ func TestIntegrationContradictionPairReopening(t *testing.T) {
 		t.Fatal("reopening history", len(history), err)
 	}
 }
+
+func TestIntegrationContradictionReopeningRequiresClaimEndpoints(t *testing.T) {
+	ctx, pool := integrationPoolWithMigrations(t)
+	a := propositionTestClaim(t, ctx, pool, "reopen-kind-a")
+	b := propositionTestClaim(t, ctx, pool, "reopen-kind-b")
+	var raw string
+	if err := pool.QueryRow(ctx, `SELECT from_node_id FROM canonical_graph_edges
+		WHERE to_node_id=$1 AND relation='supports_claim' ORDER BY from_node_id LIMIT 1`, a).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	// A pair stored before the endpoint rule. Current writers refuse it, so the
+	// pending row is inserted directly, as the schema 54 upgrade test does.
+	p, err := prepareCanonicalContradictionProposal(CanonicalContradictionProposalInput{RequestID: "legacy-raw-pair", NodeAID: raw, NodeBID: b, Rationale: "synthetic legacy pair", ProducerName: "fixture", ProducerVersion: "v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO canonical_contradiction_proposals
+ (canonical_contradiction_proposal_id,request_id,request_payload_hash,proposal_fingerprint,node_a_id,node_b_id,relation,rationale,producer_name,producer_version,admission_outcome)
+ VALUES($1,$2,$3,$4,$5,$6,'contradicts',$7,$8,$9,'pending')`,
+		p.proposalID, p.input.RequestID, p.payloadHash, p.fingerprint, p.input.NodeAID, p.input.NodeBID, p.input.Rationale, p.input.ProducerName, p.input.ProducerVersion); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RecordPendingCanonicalContradictionDisposition(ctx, pool, CanonicalContradictionDispositionInput{ProposalID: p.proposalID, Outcome: "rejected", DecisionBy: "TEST APPROVAL STUB", DecisionReason: "synthetic legacy rejection"}); err != nil {
+		t.Fatal(err)
+	}
+
+	basis := contradictionEdgeTestSpan(t, ctx, pool, b)
+	reopen := normalizeGovernanceRequest(GovernanceRequest{Kind: governanceKindContradictionReopening, TargetID: p.proposalID, Operation: "reopen", BasisSpans: []GovernanceSpanRef{basis}})
+	_, err = LoadGovernanceReview(ctx, pool, reopen)
+	assertKind(t, err, ErrorUnsupportedAdmission)
+
+	// The display the getter refuses, as a build without the rule recorded it.
+	d := GovernanceDisplay{Contract: GovernanceReviewV1, Request: reopen, Contradiction: &GovernanceContradictionEdge{ProposalID: p.proposalID}, Basis: []GovernanceBasisSpan{{ExtractionViewID: basis.ExtractionViewID, SpanID: basis.SpanID}}}
+	if err := pool.QueryRow(ctx, `SELECT store_id FROM evidence_governance_head WHERE singleton`).Scan(&d.StoreID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT quoted_text_hash FROM span_catalog_entries WHERE extraction_view_id=$1 AND span_id=$2`, basis.ExtractionViewID, basis.SpanID).Scan(&d.Basis[0].QuotedTextHash); err != nil {
+		t.Fatal(err)
+	}
+	display, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decision := GovernanceDecision{RequestID: "legacy-raw-reopen", Review: reopen, ExpectedSubject: governanceDigest("governance-review:sha256:", display), Decision: "approved", Reason: "TEST APPROVAL STUB: forged", ReviewerID: "TEST APPROVAL STUB"}
+	_, err = ApplyGovernanceDecision(ctx, pool, decision)
+	assertKind(t, err, ErrorUnsupportedAdmission)
+	var events int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM canonical_contradiction_pair_reopenings`).Scan(&events); err != nil || events != 0 {
+		t.Fatalf("refused reopening left %d events, error=%v", events, err)
+	}
+
+	// A reopening already recorded for such a pair stays readable and replays.
+	if err := contradictionEdgeTestForge(ctx, pool, d, decision.RequestID); err != nil {
+		t.Fatal(err)
+	}
+	replay, err := ApplyGovernanceDecision(ctx, pool, decision)
+	if err != nil || !replay.Replayed {
+		t.Fatal("recorded reopening did not replay", err)
+	}
+	if history, err := ReadGovernanceHistory(ctx, pool, governanceKindContradictionReopening, p.proposalID); err != nil || len(history) != 1 || history[0].EventID != replay.EventID {
+		t.Fatal("recorded reopening history", len(history), err)
+	}
+	_, err = LoadContradictionReview(ctx, pool, contradictionTestRequest(raw, b, "legacy-raw-round-2"))
+	assertKind(t, err, ErrorUnsupportedAdmission)
+}

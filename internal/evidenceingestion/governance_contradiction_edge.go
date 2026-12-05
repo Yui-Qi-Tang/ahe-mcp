@@ -124,6 +124,15 @@ func loadContradictionCorrectionDisplay(ctx context.Context, tx sqlQueryer, req 
 	if edge.NodeB, err = getCanonicalEvidenceByID(ctx, tx, nodeB); err != nil {
 		return err
 	}
+	// A reopened round needs a new contradiction review, which refuses other
+	// kinds, so reopening such a pair would only consume its one reopening.
+	if req.Kind == governanceKindContradictionReopening {
+		for _, node := range []CanonicalQueryResult{edge.NodeA, edge.NodeB} {
+			if err := requireContradictionEndpointKind(node.CanonicalID, node.NodeKind); err != nil {
+				return err
+			}
+		}
+	}
 	receipt, err := readContradictionReviewReceipt(ctx, tx, "proposal_id", edge.ProposalID)
 	switch {
 	case err == nil:

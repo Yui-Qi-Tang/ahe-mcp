@@ -76,7 +76,7 @@ the [current-use guidance](../../docs/CURRENT_USE_GUIDANCE.md). A reason code
 does not authorize a write or promise that a supported repair exists.
 
 `get_evidence_record` (canonical ID or an admitted proposal occurrence), `open_canonical_read_view` and
-`get_evidence_use_state` expose `evidence-use-projection/v1` from one unfiltered
+`get_evidence_use_state` expose `evidence-use-projection/v2` from one unfiltered
 repeatable-read cut. Admission, withdrawal, source findings, currentness, time,
 actual incident pairs and recursive AND dependencies remain separate. Original
 external declarations are labeled as declarations. All claims actually bound to
@@ -284,7 +284,11 @@ pair is a new round: its proposal ID is derived from the reopening event, the
 database alone sets `reopens_proposal_id`, and the display carries
 `reopened_from`. That round is decided, receipted and replayed like any other;
 if it is rejected it can in turn be reopened. Legacy terminal pairs without a
-native receipt can be reopened the same way. The separately provisioned
+native receipt can be reopened the same way. Reopening, like a new review,
+requires both endpoints to be `source_claim` or `derived_claim`: a stored pair
+with any other endpoint kind cannot be reopened (`unsupported_admission`), while
+reopenings already recorded stay readable and replay exactly. The domain API
+enforces this, not the database guard. The separately provisioned
 `contradiction-reopening-reviewer` exposes `get_contradiction_reopening_review`
 and `apply_reviewed_contradiction_reopening` and is the only profile with INSERT
 on `canonical_contradiction_pair_reopenings`.

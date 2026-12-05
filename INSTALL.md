@@ -338,7 +338,11 @@ pairs for the new installation and verify each one, rather than rerunning
   repository-backed Go proposal and forbids `derivation`.
   `kind=derived_spec` requires an original-source-backed statement proposal
   plus `derivation`: 1–32 unique sorted admitted `parent_node_ids`, `method`,
-  `producer` and `trace_ref`. Submit the statement through existing source
+  `producer`, `trace_ref` and `use_policy` (`current-action/v1` or
+  `grounded-current-action/v1`). Every new request must supply `use_policy`
+  explicitly, otherwise it is refused as `invalid_input`; the input schema does
+  not list it as required so that historical requests without it can be
+  replayed. Submit the statement through existing source
   and extractor intake; never invent an original document for a derivation.
   Complete AND ancestry is limited to 64 nodes and depth 8.
 
@@ -563,7 +567,7 @@ connectors and extractors. The current MCP boundary consists of:
 
 - `ahe-ingest-mcp` with `AHE_RUNTIME_PROFILE=intake`, exposing only
   `submit_manual_evidence`, `submit_text_source`, `submit_external_source`,
-  `get_extractor_input` and `submit_extractor_output`;
+  `get_extractor_input`, `submit_extractor_output` and `suggest_intake_conflicts`;
 - `ahe-query-mcp` for read-only proposal review and evidence queries;
 - a separately controlled `source-claim-reviewer` process for exact source review
   and admit/reject/audit_only, never shared with the intake client's credentials;

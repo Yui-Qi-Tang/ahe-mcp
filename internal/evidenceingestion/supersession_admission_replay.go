@@ -362,10 +362,28 @@ func supersessionCanonicalNodeMatches(
 	return actual.CanonicalID == expected.ID &&
 		actual.NodeKind == expected.Kind &&
 		reflect.DeepEqual(actual.Payload, expected.Payload) &&
-		reflect.DeepEqual(actual.Provenance, expected.Provenance) &&
+		supersessionNodeProvenanceMatches(actual, expected) &&
 		reflect.DeepEqual(actual.Temporal, expected.Temporal) &&
 		reflect.DeepEqual(actual.Integrity, expected.Integrity) &&
 		(!requireOriginProposal || actual.OriginProposalOccurrenceID == expected.OriginProposalOccurrenceID)
+}
+
+// supersessionNodeProvenanceMatches applies the same rule as
+// canonicalGraphNodeRowMatches: a raw evidence node first materialized by
+// another proposal keeps that proposal's span list, which only has to name the
+// node's own span.
+func supersessionNodeProvenanceMatches(actual CanonicalQueryResult, expected CanonicalGraphNode) bool {
+	if reflect.DeepEqual(actual.Provenance, expected.Provenance) {
+		return true
+	}
+	if expected.Kind != evidencegraph.CanonicalRawEvidence ||
+		actual.OriginProposalOccurrenceID == expected.OriginProposalOccurrenceID ||
+		!slices.Contains(actual.Provenance.OriginRefs, actual.Payload.SpanLocator) {
+		return false
+	}
+	shared := expected.Provenance
+	shared.OriginRefs = actual.Provenance.OriginRefs
+	return reflect.DeepEqual(actual.Provenance, shared)
 }
 
 func loadPersistedSupersessionEvent(
