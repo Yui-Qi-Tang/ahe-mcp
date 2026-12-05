@@ -178,7 +178,7 @@ Implementation: [review contract](../internal/evidenceingestion/reviewable_inges
 | --- | --- |
 | `supports_claim` | Raw evidence → source claim |
 | `derived_from` | In this implementation, parent → derived target; the complete parent manifest expresses the AND dependency |
-| `contradicts` | Symmetric; sorted endpoints identify the same node pair. New pairs require `source_claim` or `derived_claim` endpoints (domain API rule; older pairs are not re-checked) |
+| `contradicts` | Symmetric; sorted endpoints identify the same node pair. New pairs and new pair reopenings require `source_claim` or `derived_claim` endpoints (domain API rule; stored pairs are not re-checked on read) |
 | `supersedes` | New replacement → old target |
 | `references` / `implements` | Typed reference/implementation relations; similarity or arbitrary edge writes alone cannot establish them |
 
@@ -394,8 +394,11 @@ disabled. Fresh-v2 Supersession and pair-v1 contradiction use separate exact-rev
   complete parents as `candidate`. Recording it does not establish the claim;
   proposition binding and promotion through a derived-claim parent reject candidates.
 - **Contradiction**: show a complete native review before an independent relation
-  decision; the standard reviewer persists the proposal with the decision atomically. Node-pair identity is
-  single-use, including `rejected` and `audit_only` terminal states. Changing the rationale
+  decision; the standard reviewer persists the proposal with the decision atomically. A decided
+  pair is not reviewed again by itself: an approved pair is not reviewed again, and a `rejected`
+  or `audit_only` pair gets a complete new review, with a new proposal request ID, only after
+  `contradiction-reopening-reviewer` records a reopening that cites exact retained spans of the
+  endpoints' sources. The earlier decision stays unchanged. Changing the rationale
   does not create a new version. Do not duplicate nodes to bypass this rule.
   The internal API optionally binds an independent source proposal whose statement
   exactly matches the rationale. Query reads its quoted source alongside both

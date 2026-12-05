@@ -119,8 +119,9 @@ Migration 60 preserves migrations 1–59 and old v2 event IDs, payloads, receipt
 head revisions and membership origins. Existing roles need a policy-v11 upgrade
 and verification using the same LOGINs. All profiles gain one table read;
 supersession and relation reviewers also gain the shared governance lock. References
-take it before endpoint FK locks; native and reviewed derived writes take it
-before the derivation lock. Historical retries retain their original authority;
+take it before endpoint FK locks; native and reviewed derived writes lock in the
+order `proposal → derivation advisory lock → governance`. Historical retries
+retain their original authority;
 the v2 replay fence exception is described above. Only the new registration
 profile gains INSERT on the registration table. It has no direct
 node, membership, lineage, admission or v2 writer grants. Rollback refuses to

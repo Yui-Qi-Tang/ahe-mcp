@@ -507,10 +507,11 @@ func validateCanonicalContradictionDecisionInput(proposalID, decisionBy, decisio
 	return validateCanonicalContradictionText("decision_reason", decisionReason, ProposalDispositionDecisionReasonMaxBytes, true)
 }
 
-// requireContradictionEndpointKind keeps new contradiction pairs between
-// propositions. Raw evidence spans and candidates are not propositions. Pairs
-// stored before this rule are not re-checked; their history, withdrawal and
-// reopening stay readable.
+// requireContradictionEndpointKind keeps new contradiction pairs and new pair
+// reopenings between propositions. Raw evidence spans and candidates are not
+// propositions. Pairs stored before this rule are not re-checked on read:
+// their history and edge withdrawal still work, and recorded reopenings stay
+// readable and replay exactly.
 func requireContradictionEndpointKind(nodeID string, kind evidencegraph.CanonicalNodeKind) error {
 	if kind == evidencegraph.CanonicalSourceClaim || kind == evidencegraph.CanonicalDerivedClaim {
 		return nil
