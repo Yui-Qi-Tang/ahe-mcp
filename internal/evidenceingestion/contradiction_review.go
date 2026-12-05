@@ -213,6 +213,11 @@ func loadContradictionReview(ctx context.Context, tx sqlTx, req ContradictionRev
 	if d.NodeB, err = getCanonicalEvidenceByID(ctx, tx, p.NodeBID); err != nil {
 		return ContradictionReview{}, err
 	}
+	for _, node := range []CanonicalQueryResult{d.NodeA, d.NodeB} {
+		if err = requireContradictionEndpointKind(node.CanonicalID, node.NodeKind); err != nil {
+			return ContradictionReview{}, err
+		}
+	}
 	sourceIDs := []string{}
 	for _, id := range []string{p.NodeAID, p.NodeBID} {
 		ids, err := governanceClaimSources(ctx, tx, id)

@@ -178,7 +178,7 @@ Implementation: [review contract](../internal/evidenceingestion/reviewable_inges
 | --- | --- |
 | `supports_claim` | Raw evidence → source claim |
 | `derived_from` | In this implementation, parent → derived target; the complete parent manifest expresses the AND dependency |
-| `contradicts` | Symmetric; sorted endpoints identify the same node pair |
+| `contradicts` | Symmetric; sorted endpoints identify the same node pair. New pairs require `source_claim` or `derived_claim` endpoints (domain API rule; older pairs are not re-checked) |
 | `supersedes` | New replacement → old target |
 | `references` / `implements` | Typed reference/implementation relations; similarity or arbitrary edge writes alone cannot establish them |
 

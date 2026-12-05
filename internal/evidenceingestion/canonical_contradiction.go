@@ -507,9 +507,25 @@ func validateCanonicalContradictionDecisionInput(proposalID, decisionBy, decisio
 	return validateCanonicalContradictionText("decision_reason", decisionReason, ProposalDispositionDecisionReasonMaxBytes, true)
 }
 
+// requireContradictionEndpointKind keeps new contradiction pairs between
+// propositions. Raw evidence spans and candidates are not propositions. Pairs
+// stored before this rule are not re-checked; their history, withdrawal and
+// reopening stay readable.
+func requireContradictionEndpointKind(nodeID string, kind evidencegraph.CanonicalNodeKind) error {
+	if kind == evidencegraph.CanonicalSourceClaim || kind == evidencegraph.CanonicalDerivedClaim {
+		return nil
+	}
+	return newDomainError(
+		ErrorUnsupportedAdmission,
+		"canonical contradiction endpoint %s has kind %s; source_claim or derived_claim is required",
+		nodeID,
+		kind,
+	)
+}
+
 func requireCanonicalContradictionEndpoints(ctx context.Context, tx sqlTx, nodeAID, nodeBID string) error {
 	rows, err := tx.query(ctx, `
-		SELECT canonical_node_id
+		SELECT canonical_node_id, node_kind
 		FROM canonical_graph_nodes
 		WHERE canonical_node_id = ANY($1::text[])
 		FOR KEY SHARE
@@ -518,20 +534,24 @@ func requireCanonicalContradictionEndpoints(ctx context.Context, tx sqlTx, nodeA
 		return fmt.Errorf("loading canonical contradiction endpoints: %w", err)
 	}
 	defer rows.Close()
-	found := make(map[string]struct{}, 2)
+	found := make(map[string]evidencegraph.CanonicalNodeKind, 2)
 	for rows.Next() {
-		var nodeID string
-		if err := rows.Scan(&nodeID); err != nil {
+		var nodeID, kind string
+		if err := rows.Scan(&nodeID, &kind); err != nil {
 			return fmt.Errorf("scanning canonical contradiction endpoint: %w", err)
 		}
-		found[nodeID] = struct{}{}
+		found[nodeID] = evidencegraph.CanonicalNodeKind(kind)
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("iterating canonical contradiction endpoints: %w", err)
 	}
 	for _, nodeID := range []string{nodeAID, nodeBID} {
-		if _, ok := found[nodeID]; !ok {
+		kind, ok := found[nodeID]
+		if !ok {
 			return newDomainError(ErrorMissingSourceViewAttempt, "canonical contradiction endpoint %s is not an admitted canonical node", nodeID)
+		}
+		if err := requireContradictionEndpointKind(nodeID, kind); err != nil {
+			return err
 		}
 	}
 	return nil

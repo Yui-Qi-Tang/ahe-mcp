@@ -27,6 +27,15 @@ and what a consumer has to do.
   policy, tool inventory or tool schema changes; consumers have nothing to
   re-pin. Claims that were reduced to non-overlapping lines to work around
   the refusal are not changed.
+- Contradiction endpoints: `get_contradiction_review` and
+  `apply_reviewed_contradiction` now refuse a new pair unless both endpoints
+  are `source_claim` or `derived_claim`, with `unsupported_admission`. Before,
+  any existing canonical node was accepted, including `raw_evidence` and
+  `candidate`. Pairs already stored are not re-checked: their receipts,
+  history, withdrawal and reopening still read as before, and a reopened round
+  between other kinds can no longer be reviewed. The rule is enforced by the
+  domain API only; the database trigger still requires just two existing
+  nodes. No schema, role policy or tool schema changes.
 - Schema 64 / role policy v13 (reviewed contradiction corrections: edge
   withdrawal and pair reopening):
   `get_query_contract` returns `expected_migration:

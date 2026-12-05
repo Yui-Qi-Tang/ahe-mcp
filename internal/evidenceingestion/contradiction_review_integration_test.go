@@ -570,3 +570,25 @@ func TestIntegrationReviewedContradictionCompetingDecisions(t *testing.T) {
 		})
 	}
 }
+
+// A contradiction is a relation between two propositions. A raw evidence span
+// is source text, not a proposition, so it cannot be an endpoint.
+func TestIntegrationReviewedContradictionRequiresClaimEndpoints(t *testing.T) {
+	ctx, pool := integrationPoolWithMigrations(t)
+	a := propositionTestClaim(t, ctx, pool, "contradiction-kind-a")
+	b := propositionTestClaim(t, ctx, pool, "contradiction-kind-b")
+	var raw string
+	if err := pool.QueryRow(ctx, `SELECT from_node_id FROM canonical_graph_edges
+		WHERE to_node_id=$1 AND relation='supports_claim' ORDER BY from_node_id LIMIT 1`, a).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	_, err := LoadContradictionReview(ctx, pool, contradictionTestRequest(raw, b, "raw-endpoint"))
+	assertKind(t, err, ErrorUnsupportedAdmission)
+	var proposals int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM canonical_contradiction_proposals`).Scan(&proposals); err != nil || proposals != 0 {
+		t.Fatalf("refused endpoint left %d proposals, error=%v", proposals, err)
+	}
+	if _, err := LoadContradictionReview(ctx, pool, contradictionTestRequest(a, b, "claim-endpoints")); err != nil {
+		t.Fatalf("claim endpoints refused: %v", err)
+	}
+}
