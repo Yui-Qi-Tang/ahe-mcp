@@ -12,6 +12,21 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Shared raw evidence spans (#35, #36): admission no longer refuses a claim
+  because one of its quoted spans was first materialized by an admission that
+  quoted a different span set. Before, `admit_reviewed_source_claim` returned
+  `canonical_admission_invariant … conflicts with the expected semantic body`
+  and `admit_reviewed_supersession` returned `supersession_invariant: reused
+  raw evidence node … differs from the replacement admission materialization`
+  unless both proposals quoted exactly the same spans in the same order; now
+  both succeed and the later claim reuses the existing `raw_evidence` node.
+  The shared node is not rewritten: its `provenance.origin_refs` still lists
+  the first materializer's spans, so a reader must not take that list as the
+  spans of every claim it supports; use each claim's own source refs. A
+  different extractor name on a shared span is still refused. No schema, role
+  policy, tool inventory or tool schema changes; consumers have nothing to
+  re-pin. Claims that were reduced to non-overlapping lines to work around
+  the refusal are not changed.
 - Schema 64 / role policy v13 (reviewed contradiction corrections: edge
   withdrawal and pair reopening):
   `get_query_contract` returns `expected_migration:

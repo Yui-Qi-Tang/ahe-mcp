@@ -158,7 +158,9 @@ request and do not require a new pending review.
 Ordinary source-backed admission creates `raw_evidence → source_claim` through
 `supports_claim`. The mutation manifest, node/edge binding and first-materializer identity
 constrain reuse and exact replay. Different content or relations under the same ID must
-be rejected rather than overwrite existing evidence. The DB records who admitted a claim
+be rejected rather than overwrite existing evidence. A `raw_evidence` node is identified by
+its span alone, so claims that quote different span sets share it; its `origin_refs` keep the
+first materializer's span list and are not compared on reuse, while its producer still is. The DB records who admitted a claim
 and why; it does not prove that the person read the display or that the claim is true.
 
 Implementation: [review contract](../internal/evidenceingestion/reviewable_ingestion.go),

@@ -186,3 +186,49 @@ func TestGenericAdmissionReplayRejectsSupersessionDecision(t *testing.T) {
 	_, err = admitPendingProposal(ctx, db, AdmissionInput{ProposalOccurrenceID: ingested.ProposalOccurrenceID})
 	assertKind(t, err, ErrorAdmissionStateConflict)
 }
+
+func TestSupersessionNodeProvenanceMatchesSharedRawEvidence(t *testing.T) {
+	expected := CanonicalGraphNode{
+		ID:   "canon-node:raw",
+		Kind: evidencegraph.CanonicalRawEvidence,
+		Provenance: evidencegraph.ProvenanceRecord{
+			ID: "provenance:raw", OriginRefs: []string{"snapshot", "view", "view#span:S2[5:9]", "view#span:S3[9:12]"},
+			OriginGroupID: "snapshot", Producer: "extractor", Method: "source_span_observation", MethodVersion: "v1", TraceRef: "hash",
+		},
+		OriginProposalOccurrenceID: "proposal:second",
+	}
+	persisted := func(change func(*CanonicalQueryResult)) CanonicalQueryResult {
+		actual := CanonicalQueryResult{
+			NodeKind:                   evidencegraph.CanonicalRawEvidence,
+			Payload:                    evidencegraph.EvidencePayload{SpanLocator: "view#span:S2[5:9]"},
+			Provenance:                 expected.Provenance,
+			OriginProposalOccurrenceID: "proposal:first",
+		}
+		actual.Provenance.OriginRefs = []string{"snapshot", "view", "view#span:S1[0:5]", "view#span:S2[5:9]"}
+		change(&actual)
+		return actual
+	}
+	tests := []struct {
+		name   string
+		change func(*CanonicalQueryResult)
+		kind   evidencegraph.CanonicalNodeKind
+		want   bool
+	}{
+		{name: "another span set", change: func(*CanonicalQueryResult) {}, want: true},
+		{name: "producer drift", change: func(a *CanonicalQueryResult) { a.Provenance.Producer = "other" }},
+		{name: "own span missing", change: func(a *CanonicalQueryResult) { a.Provenance.OriginRefs = a.Provenance.OriginRefs[:3] }},
+		{name: "own materialization", change: func(a *CanonicalQueryResult) { a.OriginProposalOccurrenceID = "proposal:second" }},
+		{name: "source claim", change: func(*CanonicalQueryResult) {}, kind: evidencegraph.CanonicalSourceClaim},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			node := expected
+			if test.kind != "" {
+				node.Kind = test.kind
+			}
+			if got := supersessionNodeProvenanceMatches(persisted(test.change), node); got != test.want {
+				t.Fatalf("supersessionNodeProvenanceMatches() = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
