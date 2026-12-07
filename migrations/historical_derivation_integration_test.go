@@ -17,7 +17,7 @@ func TestIntegrationHistoricalDerivationReadinessAndEmptyRollback(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status.AppliedMigrations != 66 || status.LatestMigration != identifierSubwordMigration {
+	if status.AppliedMigrations != 67 || status.LatestMigration != initialRegistrationWithdrawnMigration {
 		t.Fatal("wrong historical schema", status)
 	}
 	for _, query := range []string{

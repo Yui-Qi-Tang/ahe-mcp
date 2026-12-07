@@ -15,8 +15,18 @@ import (
 // currentness projection or witness by one byte, and then accepts a v2 registration.
 func TestIntegrationSiblingUpgradePreservesProjectionsAndWitnesses(t *testing.T) {
 	s := newSibling(t, "golden-single")
-	// The ledger must stay a prefix of the embedded list, so migration 66 (an
-	// index only) is removed before migration 65.
+	// The ledger must stay a prefix of the embedded list, so migrations 67 (a
+	// trigger-function swap) and 66 (an index only) are removed before migration 65.
+	down67, err := os.ReadFile("../../migrations/000067_initial_lineage_registration_withdrawn.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(s.ctx, string(down67)); err != nil {
+		t.Fatalf("return to the schema before migration 67: %v", err)
+	}
+	if _, err := s.pool.Exec(s.ctx, `DELETE FROM schema_migrations WHERE migration_name='000067_initial_lineage_registration_withdrawn.up.sql'`); err != nil {
+		t.Fatal(err)
+	}
 	down66, err := os.ReadFile("../../migrations/000066_identifier_subword_search.down.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +90,7 @@ func TestIntegrationSiblingUpgradePreservesProjectionsAndWitnesses(t *testing.T)
 		t.Fatalf("upgrade: %v", err)
 	}
 	status, err := migrations.VerifyCurrent(s.ctx, s.pool)
-	if err != nil || status.LatestMigration != "000066_identifier_subword_search.up.sql" {
+	if err != nil || status.LatestMigration != "000067_initial_lineage_registration_withdrawn.up.sql" {
 		t.Fatalf("after upgrade: %+v %v", status, err)
 	}
 	if after := read(); !bytes.Equal(before, after) {

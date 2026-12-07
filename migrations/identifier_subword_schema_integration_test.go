@@ -14,13 +14,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// identifierSubwordMigration is the latest migration: an expression index only.
+// identifierSubwordMigration is migration 66: an expression index only.
 const identifierSubwordMigration = "000066_identifier_subword_search.up.sql"
 
-// rollbackIdentifierSubwordForTest removes the latest migration so a test can
+// rollbackIdentifierSubwordForTest removes migrations 67 and 66 so a test can
 // roll back earlier ones; the ledger must stay a prefix of the embedded list.
 func rollbackIdentifierSubwordForTest(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 	t.Helper()
+	rollbackInitialRegistrationWithdrawnForTest(t, ctx, pool)
 	down, err := os.ReadFile("000066_identifier_subword_search.down.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +51,7 @@ func TestIntegrationIdentifierSubwordMigrationKeepsOldData(t *testing.T) {
 	if changed, err := ApplyUpInSchema(ctx, pool, schema); err != nil || !changed {
 		t.Fatalf("upgrade66: changed=%v err=%v", changed, err)
 	}
-	if status, err := VerifyCurrentInSchema(ctx, pool, schema); err != nil || status.AppliedMigrations != 66 || status.LatestMigration != identifierSubwordMigration {
+	if status, err := VerifyCurrentInSchema(ctx, pool, schema); err != nil || status.AppliedMigrations != 67 || status.LatestMigration != initialRegistrationWithdrawnMigration {
 		t.Fatalf("schema 66 readiness: %+v %v", status, err)
 	}
 	after := ordinaryFenceRows(t, ctx, pool)
@@ -78,7 +79,7 @@ func TestIntegrationIdentifierSubwordMigrationKeepsOldData(t *testing.T) {
 		t.Fatalf("down migration left the index: %d %v", remaining, err)
 	}
 	if _, err := VerifyCurrentInSchema(ctx, pool, schema); !errors.Is(err, ErrSchemaNotCurrent) {
-		t.Fatalf("schema 65 accepted by the schema 66 binary: %v", err)
+		t.Fatalf("schema 65 accepted by the schema 67 binary: %v", err)
 	}
 	if changed, err := ApplyUpInSchema(ctx, pool, schema); err != nil || !changed {
 		t.Fatalf("re-upgrade66: changed=%v err=%v", changed, err)

@@ -13,7 +13,7 @@ import (
 )
 
 func TestIntegrationInitialRegistrationInterleavesWithNativeWriters(t *testing.T) {
-	for _, mode := range []string{"ordinary_admission", "withdrawal", "source_finding", "supersession", "current_derivation"} {
+	for _, mode := range []string{"ordinary_admission", "withdrawal", "restore", "source_finding", "supersession", "current_derivation"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx, pool := integrationPoolWithMigrations(t)
 			in := registrationNativeFixture(t, ctx, pool, "interleave-c", "AHE-42")
@@ -34,7 +34,15 @@ func TestIntegrationInitialRegistrationInterleavesWithNativeWriters(t *testing.T
 				decision := governanceTestDecision(t, ctx, pool, GovernanceRequest{Kind: "withdrawal", TargetID: in.Review.ClaimID, Operation: "withdraw"}, "interleave-withdrawal")
 				writer = func() error { _, err := ApplyGovernanceDecision(ctx, pool, decision); return err }
 				table = "canonical_withdrawal_events"
-				wantError = "withdrawn"
+				// A withdrawn claim may register (issue #37), but the withdrawal
+				// changes the reviewed governance grounding, so this review is stale.
+				wantError = "review changed"
+			case "restore":
+				withdrawn := governanceTestApply(t, ctx, pool, GovernanceRequest{Kind: "withdrawal", TargetID: in.Review.ClaimID, Operation: "withdraw"}, "interleave-restore-withdraw")
+				decision := governanceTestDecision(t, ctx, pool, GovernanceRequest{Kind: "withdrawal", TargetID: in.Review.ClaimID, Operation: "restore", ExpectedRevision: withdrawn.Revision, PreviousEventID: withdrawn.EventID}, "interleave-restore")
+				writer = func() error { _, err := ApplyGovernanceDecision(ctx, pool, decision); return err }
+				table = "canonical_withdrawal_events"
+				wantError = "review changed"
 			case "source_finding":
 				n, err := GetCanonicalEvidenceByID(ctx, pool, in.Review.ClaimID)
 				if err != nil {
@@ -112,6 +120,7 @@ func TestIntegrationInitialRegistrationInterleavesWithNativeWriters(t *testing.T
 			}
 			select {
 			case err := <-registrationResult:
+				t.Logf("%s: registration result: %v", mode, err)
 				if err == nil || !strings.Contains(err.Error(), wantError) {
 					t.Fatalf("registration did not recheck %s: %v", wantError, err)
 				}

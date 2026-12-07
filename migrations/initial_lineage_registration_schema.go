@@ -5,6 +5,9 @@ const initialRegistrationMigration = "000060_initial_lineage_registration.up.sql
 // initialRegistrationV2Migration replaces the registration trigger function with one that handles both contract versions.
 const initialRegistrationV2Migration = "000065_initial_lineage_registration_v2.up.sql"
 
+// initialRegistrationWithdrawnMigration replaces the registration trigger function with one that accepts a withdrawn claim (issue #37).
+const initialRegistrationWithdrawnMigration = "000067_initial_lineage_registration_withdrawn.up.sql"
+
 func init() {
 	for _, f := range []requiredFixedCoreFunction{
 		{Name: "canonical_supersession_assert_member", Arguments: "text", Result: "void", RequirePublicExecuteRevoked: true},
@@ -50,7 +53,8 @@ func init() {
 		requiredFixedCoreTriggers = append(requiredFixedCoreTriggers, t)
 	}
 	requiredFixedCoreFunctions = append(requiredFixedCoreFunctions, requiredFixedCoreFunction{Migration: initialRegistrationV2Migration, Name: "canonical_initial_lineage_registration_apply_v2", Result: "trigger", SecurityDefiner: true, Config: []string{"search_path=pg_catalog", "row_security=off"}, RequirePublicExecuteRevoked: true})
-	requiredFixedCoreTriggers = append(requiredFixedCoreTriggers, requiredFixedCoreTrigger{Migration: initialRegistrationV2Migration, Table: table, Name: "canonical_initial_registration_apply", Function: "canonical_initial_lineage_registration_apply_v2", TriggerType: 7})
+	requiredFixedCoreFunctions = append(requiredFixedCoreFunctions, requiredFixedCoreFunction{Migration: initialRegistrationWithdrawnMigration, Name: "canonical_initial_lineage_registration_apply_v3", Result: "trigger", SecurityDefiner: true, Config: []string{"search_path=pg_catalog", "row_security=off"}, RequirePublicExecuteRevoked: true})
+	requiredFixedCoreTriggers = append(requiredFixedCoreTriggers, requiredFixedCoreTrigger{Migration: initialRegistrationWithdrawnMigration, Table: table, Name: "canonical_initial_registration_apply", Function: "canonical_initial_lineage_registration_apply_v3", TriggerType: 7})
 	for _, name := range []string{"event_id", "request_id", "claim_id", "lineage_key", "body", "binding_body", "grounding_body"} {
 		requiredFixedCoreColumns = append(requiredFixedCoreColumns, requiredFixedCoreColumn{Migration: initialRegistrationMigration, Table: table, Name: name, DataType: "text", NotNull: true})
 	}

@@ -79,6 +79,10 @@ type InitialLineageRegistrationReview struct {
 	Observation     InitialRegistrationObservation                 `json:"observation"`
 	ObjectClaims    []InitialRegistrationObjectClaim               `json:"object_claims,omitempty"`
 	Limitations     string                                         `json:"limitations"`
+	// CurrentWithdrawal is set only while the claim is withdrawn. It restates the
+	// latest withdrawal event already bound through grounding.related_governance;
+	// the line itself is not part of the binding or subject.
+	CurrentWithdrawal string `json:"current_withdrawal,omitempty"`
 }
 
 // registrationContract is the contract the system selected when it built the
@@ -194,9 +198,6 @@ func loadInitialLineageRegistrationReview(ctx context.Context, tx sqlTx, req Ini
 	if err != nil {
 		return out, err
 	}
-	if len(withdrawals) > 0 && withdrawals[len(withdrawals)-1].Display.Request.Operation == "withdraw" {
-		return out, fmt.Errorf("withdrawn claim cannot register")
-	}
 	if err := tx.queryRow(ctx, `SELECT EXISTS(SELECT 1 FROM canonical_graph_edges WHERE relation='supersedes' AND to_node_id=$1)`, req.ClaimID).Scan(&exists); err != nil {
 		return out, err
 	}
@@ -274,11 +275,15 @@ func loadInitialLineageRegistrationReview(ctx context.Context, tx sqlTx, req Ini
 	if err != nil {
 		return out, err
 	}
+	var currentWithdrawal string
+	if len(withdrawals) > 0 && withdrawals[len(withdrawals)-1].Display.Request.Operation == "withdraw" {
+		currentWithdrawal = "This claim is currently withdrawn (withdrawal event " + withdrawals[len(withdrawals)-1].EventID + "). Registration does not undo the withdrawal. If this claim is later restored, it may become current because it has a lineage."
+	}
 	if contract == evidencesupersession.InitialRegistrationContractV1 {
-		return InitialLineageRegistrationReview{Request: req, Subject: subject, Binding: binding, Grounding: grounding, Observation: observation,
+		return InitialLineageRegistrationReview{Request: req, Subject: subject, Binding: binding, Grounding: grounding, Observation: observation, CurrentWithdrawal: currentWithdrawal,
 			Limitations: "The independent reviewer must establish a new observation from collector materials; receipt IDs or timestamps alone do not establish recontact. Independent approval grants first lineage membership and may make this claim current and change existing derived eligibility after full reassessment. Claim/source/admission remain unchanged. Receipt timestamps do not prove provider freshness. Withdrawal does not undo membership. No relocation or deregistration in v1."}, nil
 	}
-	out = InitialLineageRegistrationReview{Request: req, Subject: subject, ContractVersion: contract, Binding: binding, Grounding: grounding, Observation: observation, ObjectClaims: objectClaims,
+	out = InitialLineageRegistrationReview{Request: req, Subject: subject, ContractVersion: contract, Binding: binding, Grounding: grounding, Observation: observation, ObjectClaims: objectClaims, CurrentWithdrawal: currentWithdrawal,
 		Limitations: "This registration puts the sentence into a new slot of a source object that already has other admitted claims, listed in object_claims. It replaces no existing sentence and changes no other claim's slot, admission or supersession state. If the sentence is really a new version of an existing slot, do not use this review: use the fresh-v2 supersession review (get_supersession_review). A slot name is a label chosen by the reviewer, not proof that the sentence belongs there, and AHE does not check whether the sentence is compatible with or contradicts the other sentences. Other unclassified claims of this object may remain; until each is classified or retired the object stays incomplete and its claims stay unusable. " + "The independent reviewer must establish a new observation from collector materials; receipt IDs or timestamps alone do not establish recontact. Independent approval grants first lineage membership and may make this claim current and change existing derived eligibility after full reassessment. Claim/source/admission remain unchanged. Receipt timestamps do not prove provider freshness. Withdrawal does not undo membership. No relocation or deregistration in this version."}
 	raw, err = json.Marshal(out)
 	if err != nil {

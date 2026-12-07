@@ -68,7 +68,7 @@ func TestIntegrationContradictionEdgeEmptyRollbackAndReapply(t *testing.T) {
 	if _, err := ApplyUp(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 66 || status.LatestMigration != identifierSubwordMigration {
+	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 67 || status.LatestMigration != initialRegistrationWithdrawnMigration {
 		t.Fatalf("reapplied migration64 readiness = %+v, %v", status, err)
 	}
 }

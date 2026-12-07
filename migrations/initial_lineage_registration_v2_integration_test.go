@@ -25,8 +25,8 @@ func rollbackInitialRegistrationV2ForTest(t *testing.T, ctx context.Context, poo
 	}
 }
 
-// The registration trigger now belongs to migration 65; weakening it or its
-// function must be refused by the schema verifier.
+// Migration 65's function must stay intact; the registration trigger itself
+// belongs to migration 67 since issue #37 (see its qualification test).
 func TestIntegrationInitialRegistrationV2Qualification(t *testing.T) {
 	ctx, pool := migrationTestPool(t)
 	if _, err := ApplyUp(ctx, pool); err != nil {
@@ -36,10 +36,8 @@ func TestIntegrationInitialRegistrationV2Qualification(t *testing.T) {
 		t.Fatal("current registration v2 schema", err)
 	}
 	for name, q := range map[string]string{
-		"missing trigger": `DROP TRIGGER canonical_initial_registration_apply ON canonical_initial_lineage_registrations`,
-		"v1 trigger":      `DROP TRIGGER canonical_initial_registration_apply ON canonical_initial_lineage_registrations; CREATE TRIGGER canonical_initial_registration_apply BEFORE INSERT ON canonical_initial_lineage_registrations FOR EACH ROW EXECUTE FUNCTION canonical_initial_lineage_registration_apply_v1()`,
-		"function body":   `CREATE OR REPLACE FUNCTION canonical_initial_lineage_registration_apply_v2() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog SET row_security=off AS $$ BEGIN RETURN NEW; END $$`,
-		"public execute":  `GRANT EXECUTE ON FUNCTION canonical_initial_lineage_registration_apply_v2() TO PUBLIC`,
+		"function body":  `CREATE OR REPLACE FUNCTION canonical_initial_lineage_registration_apply_v2() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog SET row_security=off AS $$ BEGIN RETURN NEW; END $$`,
+		"public execute": `GRANT EXECUTE ON FUNCTION canonical_initial_lineage_registration_apply_v2() TO PUBLIC`,
 	} {
 		tx, err := pool.Begin(ctx)
 		if err != nil {

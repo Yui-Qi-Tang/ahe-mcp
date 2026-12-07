@@ -1,6 +1,6 @@
 # Initial lineage registration
 
-Development contract: schema 66, database role policy v13. This Product port
+Development contract: schema 67, database role policy v13. This Product port
 retains AHE Core's `core-initial-lineage-registration/v1` and joint closure
 contracts and adds `core-initial-lineage-registration/v2` (migration 65). It adds a separately provisioned MCP capability; Core's migration
 number and runtime profiles are not Product deployment instructions.
@@ -12,8 +12,9 @@ pending occurrence that resolves to the same canonical claim C. C cannot replace
 itself. An independently reviewed initial registration can assign C's first
 lineage membership without assigning another revision or re-admitting C.
 
-C must be unclassified and not withdrawn, have no incoming supersedes edge, and
-the six-field lineage must be unused. The system chooses the contract version
+C must be unclassified, have no incoming supersedes edge, and
+the six-field lineage must be unused. C may be withdrawn (issue #37, migration 67);
+see [Registering a withdrawn claim](#registering-a-withdrawn-claim). The system chooses the contract version
 when the review is fetched, from the complete admitted source-object manifest:
 
 - **v1**: C is the only external, verbatim `source_claim` of the object.
@@ -137,6 +138,33 @@ apply. A later C2 replacement does not retarget derived parents from C to C2.
 Current derived admission and final plan acceptance recheck joint authority
 under the governance fence. Re-read Query currentness and the complete use
 policy after any change; `grounded-current-action/v1` still needs source assessments.
+
+## Registering a withdrawn claim
+
+A withdrawn claim without a lineage keeps its source object incomplete, so the
+object's other claims stay `blocked` with `incomplete_currentness`. Since
+migration 67 such a claim can receive its first lineage membership through the
+same review; before, only a claim registered first and withdrawn afterwards could
+be both registered and withdrawn.
+
+- Registration does not undo the withdrawal. The claim stays `excluded` with
+  reason `withdrawn`; its text, source, admission and withdrawal events are
+  unchanged.
+- While the claim is withdrawn, the review has a `current_withdrawal` line that
+  states this and names the latest withdrawal event. The line is absent otherwise,
+  so reviews of claims never withdrawn or already restored are byte-identical to
+  before. The line itself is not part of the binding or subject; the withdrawal
+  history it restates is bound through `grounding.related_governance.withdrawal`.
+- If the claim is later restored, it has a lineage and may become current. The
+  restore has its own independent review; whoever reviews the registration
+  should know this.
+- The contract versions are unchanged. A v1 or v2 registration therefore no
+  longer means the claim was not withdrawn when it was registered; the state at
+  that time is in the registration's `grounding.related_governance.withdrawal`.
+  The registration trigger requires that list to match the claim's withdrawal
+  history at insert time (same number of events and same latest event ID).
+- A review taken before a withdrawal or restore of the claim is stale: the
+  approval is refused and a new exact review is needed.
 
 ## Upgrade and acceptance
 

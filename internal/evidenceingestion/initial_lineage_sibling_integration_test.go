@@ -169,19 +169,15 @@ func TestIntegrationSiblingIneligibleTargetsAreRefused(t *testing.T) {
 		}
 	}
 
-	// Withdrawn: the claim is excluded from new current use, so it cannot be placed.
+	// Withdrawn (issue #37): the claim stays excluded from new current use, but it
+	// can still be placed; the review states its current withdrawal.
 	d := governanceTestDecision(t, s.ctx, s.pool, GovernanceRequest{Kind: "withdrawal", TargetID: s.ids["Y"], Operation: "withdraw"}, "t8-withdraw")
 	if _, err := ApplyGovernanceDecision(s.ctx, s.pool, d); err != nil {
 		t.Fatal(err)
 	}
-	before := s.snapshot()
-	if _, err := LoadInitialLineageRegistrationReview(s.ctx, s.pool, s.request("Y", "r4", "limit")); err == nil || !strings.Contains(err.Error(), "withdrawn claim cannot register") {
-		t.Errorf("withdrawn review error = %v", err)
-	}
-	// request() recorded a new observation; only that receipt may differ.
-	removed, added := diffSnapshots(before, s.snapshot())
-	if len(removed) > 1 || (len(removed) == 1 && removed["evidence_governance_head"] != 1) {
-		t.Errorf("withdrawn review changed existing rows: %v %v", removed, added)
+	review, _ := s.register("Y", "r4", "limit")
+	if !strings.Contains(review.CurrentWithdrawal, "currently withdrawn") {
+		t.Errorf("withdrawn review does not state the withdrawal: %q", review.CurrentWithdrawal)
 	}
 }
 
