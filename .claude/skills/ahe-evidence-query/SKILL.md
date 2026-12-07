@@ -122,7 +122,7 @@ predecessors do not revive. Do not assume every reason has a public repair.
 
 `unclassified_currentness` is not an instruction to set `Temporal.Status`.
 Fresh-v2 requires a genuine same-object pending replacement and exact human
-review; it does not retrofit an admitted replacement. An unchanged singleton
+review; it does not retrofit an admitted replacement. An unchanged unclassified
 external source claim may qualify for separate exact-reviewed initial lineage
 registration; this read-only skill does not approve it. An empty registration
 catalog retains `projection`; a nonempty catalog returns `joint_projection`.

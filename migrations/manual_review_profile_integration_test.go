@@ -28,7 +28,7 @@ func TestIntegrationManualReviewProfileReadiness(t *testing.T) {
 	if _, err := ApplyUp(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 64 || status.LatestMigration != contradictionEdgeMigration {
+	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 65 || status.LatestMigration != initialRegistrationV2Migration {
 		t.Fatalf("manual profile migration62 readiness = %+v, %v", status, err)
 	}
 	controls := make(map[string]string, len(manualReviewProfileFunctions)+len(manualReviewProfileTriggers)+len(manualReviewProfileConstraints)+4)

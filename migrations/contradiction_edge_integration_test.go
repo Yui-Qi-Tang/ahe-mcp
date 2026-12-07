@@ -13,6 +13,7 @@ import (
 
 func rollbackContradictionEdgeForTest(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 	t.Helper()
+	rollbackInitialRegistrationV2ForTest(t, ctx, pool)
 	down, err := os.ReadFile("000064_contradiction_corrections.down.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -67,7 +68,7 @@ func TestIntegrationContradictionEdgeEmptyRollbackAndReapply(t *testing.T) {
 	if _, err := ApplyUp(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 64 || status.LatestMigration != contradictionEdgeMigration {
+	if status, err := VerifyCurrent(ctx, pool); err != nil || status.AppliedMigrations != 65 || status.LatestMigration != initialRegistrationV2Migration {
 		t.Fatalf("reapplied migration64 readiness = %+v, %v", status, err)
 	}
 }

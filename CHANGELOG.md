@@ -2,7 +2,7 @@
 
 ## Unreleased — current baseline
 
-The current development build requires schema **64** and role policy **v13**.
+The current development build requires schema **65** and role policy **v13**.
 This summary covers implemented changes since the dated entries below; it is
 not a release announcement.
 
@@ -12,6 +12,30 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Schema 65 (initial lineage registration v2, #38): `get_query_contract`
+  returns `expected_migration: 000065_initial_lineage_registration_v2.up.sql`
+  (was `000064_contradiction_corrections.up.sql`); role policy stays v13, so
+  no role upgrade is needed, only `ahe-migrate`. `get_initial_lineage_registration_review`
+  no longer refuses a claim only because its source object has other admitted
+  claims. Before, the review failed with `initial registration requires complete
+  singleton unclassified object manifest`; now the system picks the form. An
+  object with only that claim returns the unchanged v1 review (same fields and
+  bytes). An object with other admitted claims returns a v2 review: the new
+  fields `contract_version` (`core-initial-lineage-registration/v2`) and
+  `object_claims` (every other admitted claim with statement, external
+  revision, slot or `unclassified`, and superseded flag), a subject starting
+  `initial-lineage-review:v2:` and a different limitations text. The two tools'
+  input schemas and the registration receipt fields are unchanged; a v2
+  receipt carries `contract_version` `core-initial-lineage-registration/v2`. A
+  consumer that parsed the review as always v1 must accept the new optional
+  fields and subject prefix. `get_evidence_use_state`,
+  `check_current_evidence_plan` and `get_canonical_supersession_currentness`
+  return the same bytes for a database without a v2 registration. A review
+  or approval refused for a used slot, an existing membership or a withdrawn
+  claim now says why and where to go next. An approval whose object gained a
+  claim after the review is refused with `initial registration review changed;
+  obtain a new exact review` (before, `…not singleton`). Migration 65 only
+  replaces the registration trigger function; it changes no existing row.
 - Shared raw evidence spans (#35, #36): admission no longer refuses a claim
   because one of its quoted spans was first materialized by an admission that
   quoted a different span set. Before, `admit_reviewed_source_claim` returned

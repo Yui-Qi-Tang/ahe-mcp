@@ -1,8 +1,8 @@
 # Initial lineage registration
 
-Development contract: schema 60, database role policy v11. This Product port
+Development contract: schema 65, database role policy v13. This Product port
 retains AHE Core's `core-initial-lineage-registration/v1` and joint closure
-contracts. It adds a separately provisioned MCP capability; Core's migration
+contracts and adds `core-initial-lineage-registration/v2` (migration 65). It adds a separately provisioned MCP capability; Core's migration
 number and runtime profiles are not Product deployment instructions.
 
 ## When it applies
@@ -12,15 +12,37 @@ pending occurrence that resolves to the same canonical claim C. C cannot replace
 itself. An independently reviewed initial registration can assign C's first
 lineage membership without assigning another revision or re-admitting C.
 
-The complete admitted source-object manifest must contain exactly one external,
-verbatim `source_claim`: C. C must be unclassified and not withdrawn, have no
-incoming supersedes edge, and the six-field lineage must be unused. A persisted
+C must be unclassified and not withdrawn, have no incoming supersedes edge, and
+the six-field lineage must be unused. The system chooses the contract version
+when the review is fetched, from the complete admitted source-object manifest:
+
+- **v1**: C is the only external, verbatim `source_claim` of the object.
+  Review bytes, subject (`initial-lineage-review:v1:`) and the singleton
+  creation manifest are exactly those of the earlier contract.
+- **v2** (issue #38): the object also has other admitted claims. C is
+  registered into an unused slot as a new slot. The review adds
+  `contract_version` and `object_claims`, listing every other admitted claim of
+  the object (statement, external revision, slot or unclassified, superseded
+  flag), and binds the manifest hash of the complete claim list, C included. Its subject prefix is
+  `initial-lineage-review:v2:`; the event ID prefix stays
+  `initial-lineage-registration:v1:`. A v1 subject cannot be relabelled as v2 or
+  the reverse. A persisted
 intake receipt must identify the original snapshot and extraction view. The
 receipt may be a repeated delivery: neither its ID nor database timestamp proves
 provider recontact, monotonic observation order, freshness or truth.
 
-This v1 does not register multiple admitted siblings, relocate a member, merge
-provider identities, deregister a lineage or retire duplicate occurrences.
+v2 registers exactly one claim. It replaces nothing and changes no sibling's
+slot, admission or supersession state. AHE does not judge whether C is related
+to, compatible with or contradicts the siblings, or whether the slot name fits:
+the reviewer decides from the listed material. A new version of an existing slot
+needs the fresh-v2 supersession review instead. Other unclassified siblings may
+remain; the object stays incomplete until each is classified or retired. The
+whole review must be at most 1 MiB, otherwise it is refused with a reason. When
+the review is refused because the claim already has a member or the slot is in
+use, the message names the slot and points to `get_supersession_review`.
+
+Neither version registers multiple claims at once, relocates a member, merges
+provider identities, deregisters a lineage or retires duplicate occurrences.
 The repeated pending occurrence remains pending. Its disposition needs its own
 explicit review if desired.
 
@@ -42,7 +64,7 @@ successful `submit_external_source` call. That persisted intake receipt must
 match C's original snapshot and extraction view.
 
 Show the complete native review, including original admission, quotes and
-source refs, observation, singleton manifest, stable slot, anchor, governance,
+source refs, observation, singleton manifest (v1) or the full object-claim list (v2), stable slot, anchor, governance,
 derived-use effects and limitations. Source admission approval does not approve
 this independent membership decision. The launcher supplies reviewer identity;
 it is not a caller argument. Preserve the exact apply request for uncertain
@@ -55,8 +77,10 @@ The append-only payload contains `contract_version`, `binding`,
 `review_subject_id`, `request_id`, `reviewer`, `reason`. Its ID is
 `initial-lineage-registration:v1:sha256:<digest>`. The exact binding records the
 store, C, original admission/occurrence, snapshot/view, grounding and observation
-hashes, six-field basis/key, singleton creation manifest and governance digest.
-The subject is `initial-lineage-review:v1:sha256:<digest>` of the versioned binding.
+hashes, six-field basis/key, creation manifest (singleton for v1, object-claim
+manifest hash `object-claim-manifest:v1:sha256:…` for v2) and governance digest.
+The subject is `initial-lineage-review:<v1|v2>:sha256:<digest>` of the versioned
+binding.
 
 `supersession_anchor` contains `chain_key="canonical-supersession/v1"`,
 `revision`, `head_event_id`. Revision zero requires JSON null; a positive
@@ -76,8 +100,9 @@ registration with null `first_admission_event_id` and `was_bootstrapped=false`.
 One repeatable-read cut loads the complete v2 prefix, store-wide registration
 catalog, typed memberships, supersedes edges and current source-object manifest.
 Replay applies R anchored at zero, then each v2 event followed by registrations
-anchored at that event. Creation-time singleton conditions establish historical
-validity; current closure uses the current manifest, so a later unclassified
+anchored at that event; at one anchor, v1 registrations replay before v2 ones. Creation-time conditions (singleton for v1; for v2 the object-claim manifest,
+unclassified C and unused lineage, rechecked by the migration-owned trigger)
+establish historical validity; current closure uses the current manifest, so a later unclassified
 sibling blocks closure without invalidating R's exact retry.
 
 Readers verify and replay global authority once within the native transaction,
@@ -115,7 +140,10 @@ policy after any change; `grounded-current-action/v1` still needs source assessm
 
 ## Upgrade and acceptance
 
-Migration 60 preserves migrations 1–59 and old v2 event IDs, payloads, receipts,
+Migration 65 adds a trigger function that accepts both contracts, leaves v1
+conditions unchanged and requires 2–50,000 claims for v2; it changes no table,
+profile or privilege, so role policy stays v13. Rollback refuses once v2 rows
+exist. The notes below describe migration 60, which 65 builds on. Migration 60 preserves migrations 1–59 and old v2 event IDs, payloads, receipts,
 head revisions and membership origins. Existing roles need a policy-v11 upgrade
 and verification using the same LOGINs. All profiles gain one table read;
 supersession and relation reviewers also gain the shared governance lock. References

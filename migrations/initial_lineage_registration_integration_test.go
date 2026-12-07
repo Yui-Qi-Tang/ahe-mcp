@@ -18,7 +18,6 @@ func TestIntegrationInitialRegistrationReadiness(t *testing.T) {
 		t.Fatal("current registration schema", err)
 	}
 	for _, q := range []string{
-		`DROP TRIGGER canonical_initial_registration_apply ON canonical_initial_lineage_registrations`,
 		`ALTER TABLE canonical_supersession_members DROP CONSTRAINT canonical_supersession_members_origin_choice`,
 		`ALTER TABLE canonical_supersession_members DROP CONSTRAINT canonical_supersession_members_initial_registration_fk`,
 		`ALTER TABLE canonical_initial_lineage_registrations DROP CONSTRAINT canonical_initial_registration_digest`,

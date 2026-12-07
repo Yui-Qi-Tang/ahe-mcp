@@ -3,6 +3,7 @@ package evidencesupersession
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Yui-Qi-Tang/ahe-mcp/internal/evidencegraph"
 )
@@ -27,6 +28,14 @@ func replayJointMembership(cut JointAuthorityInput) (jointReplay, error) {
 	at := make(map[int64][]RegistrationRecord)
 	for _, r := range cut.Registrations {
 		at[r.Payload.Binding.Anchor.Revision] = append(at[r.Payload.Binding.Anchor.Revision], r)
+	}
+	// The catalog is ordered by event ID, which says nothing about time. Registrations
+	// sharing an anchor replay v1 before v2: a v1 singleton registration can only have
+	// been recorded while the object had no other claim, so it precedes any v2 on that object.
+	for _, group := range at {
+		slices.SortStableFunc(group, func(a, b RegistrationRecord) int {
+			return strings.Compare(a.Payload.ContractVersion, b.Payload.ContractVersion)
+		})
 	}
 	for revision := int64(0); revision <= cut.Head.Revision; revision++ {
 		if revision > 0 {
@@ -64,8 +73,10 @@ func replayJointMembership(cut JointAuthorityInput) (jointReplay, error) {
 		for _, r := range at[revision] {
 			b := r.Payload.Binding
 			_, exists := global[b.ClaimID]
-			if exists || lineages[b.LineageKey] || objects[registrationObject(b.Basis)] {
-				return jointReplay{}, fmt.Errorf("%w: registration requires fresh claim membership, lineage and singleton object", ErrInvalidClosureCut)
+			// v1 records require a fresh object, v2 records only a fresh claim and
+			// lineage: the object may already hold events or other registrations.
+			if exists || lineages[b.LineageKey] || (r.Payload.ContractVersion == InitialRegistrationContractV1 && objects[registrationObject(b.Basis)]) {
+				return jointReplay{}, fmt.Errorf("%w: registration requires fresh claim membership, lineage and (v1) singleton object", ErrInvalidClosureCut)
 			}
 			global[b.ClaimID] = JointMemberRecord{NodeID: b.ClaimID, LineageKey: b.LineageKey, Origin: MembershipOrigin{Kind: MembershipRegistration, EventID: r.ID}}
 			lineages[b.LineageKey] = true

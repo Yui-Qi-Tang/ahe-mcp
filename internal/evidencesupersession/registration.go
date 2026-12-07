@@ -2,11 +2,17 @@ package evidencesupersession
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 )
 
 const (
 	// InitialRegistrationContractV1 identifies an independent first-membership decision.
 	InitialRegistrationContractV1 = "core-initial-lineage-registration/v1"
+	// InitialRegistrationContractV2 places one unclassified claim into an unused
+	// slot of a source object that already has other admitted claims. Its
+	// creation manifest is the object's complete claim list, not a singleton.
+	InitialRegistrationContractV2 = "core-initial-lineage-registration/v2"
 	// MaxRegistrationEvents bounds the complete, store-wide registration catalog.
 	MaxRegistrationEvents = 10_000
 	// MaxRegistrationCatalogBytes bounds the canonical JSON array of registration records.
@@ -54,23 +60,46 @@ type RegistrationReviewBinding struct {
 	GovernanceDigest           string             `json:"governance_digest"`
 }
 
-// SubjectID binds all immutable evidence and creation-time governance inputs.
+// SubjectID binds all immutable evidence and creation-time governance inputs
+// under the v1 singleton contract.
 func (b RegistrationReviewBinding) SubjectID() (string, error) {
-	if err := b.validate(); err != nil {
+	return b.SubjectIDFor(InitialRegistrationContractV1)
+}
+
+// SubjectIDFor binds the same inputs under one registration contract version.
+// The version is part of the hashed bytes and of the ID prefix, so a v2 binding
+// can never be presented as a v1 review or the reverse.
+func (b RegistrationReviewBinding) SubjectIDFor(contract string) (string, error) {
+	prefix, err := RegistrationSubjectPrefix(contract)
+	if err != nil {
+		return "", err
+	}
+	if err := b.validate(contract); err != nil {
 		return "", err
 	}
 	payload := struct {
 		Contract string                    `json:"contract_version"`
 		Binding  RegistrationReviewBinding `json:"binding"`
-	}{InitialRegistrationContractV1, b}
+	}{contract, b}
 	h, err := hashJSON(payload)
 	if err != nil {
 		return "", err
 	}
-	return "initial-lineage-review:v1:" + h, nil
+	return prefix + h, nil
 }
 
-func (b RegistrationReviewBinding) validate() error {
+// RegistrationSubjectPrefix returns the review subject ID prefix of one contract version.
+func RegistrationSubjectPrefix(contract string) (string, error) {
+	switch contract {
+	case InitialRegistrationContractV1:
+		return "initial-lineage-review:v1:", nil
+	case InitialRegistrationContractV2:
+		return "initial-lineage-review:v2:", nil
+	}
+	return "", fmt.Errorf("%w: unknown registration contract", ErrInvalidPayload)
+}
+
+func (b RegistrationReviewBinding) validate(contract string) error {
 	for _, f := range []struct{ name, value string }{
 		{"store_id", b.StoreID}, {"snapshot_id", b.SnapshotID}, {"view_id", b.ViewID},
 		{"observation_receipt_id", b.ObservationReceiptID},
@@ -101,7 +130,16 @@ func (b RegistrationReviewBinding) validate() error {
 	if !validHash(b.GroundingHash) || !validHash(b.ObservationHash) || !validHash(b.GovernanceDigest) {
 		return fmt.Errorf("%w: invalid registration evidence hash", ErrInvalidPayload)
 	}
-	// The creation manifest has exactly one unclassified claim. Later reads use
+	if contract == InitialRegistrationContractV2 {
+		// The complete claim list is not recomputable from the binding alone; the
+		// native loader and the database trigger rebuild it from the stored claims.
+		const prefix = "object-claim-manifest:v1:"
+		if !strings.HasPrefix(b.CreationObjectManifestHash, prefix) || !validHash(strings.TrimPrefix(b.CreationObjectManifestHash, prefix)) {
+			return fmt.Errorf("%w: invalid registration object manifest hash", ErrInvalidPayload)
+		}
+		return nil
+	}
+	// The v1 creation manifest has exactly one unclassified claim. Later reads use
 	// their current manifest; historical validity never re-applies this condition.
 	want, err := closureObjectManifestHash(b.Basis, []ObjectClaimClassification{{NodeID: b.ClaimID}})
 	if err != nil {
@@ -127,10 +165,7 @@ type InitialRegistrationPayload struct {
 // Validate checks canonical structure and exact review binding. Historical
 // validation deliberately does not inspect current withdrawal or current heads.
 func (p InitialRegistrationPayload) Validate() error {
-	if p.ContractVersion != InitialRegistrationContractV1 {
-		return fmt.Errorf("%w: unknown registration contract", ErrInvalidPayload)
-	}
-	subject, err := p.Binding.SubjectID()
+	subject, err := p.Binding.SubjectIDFor(p.ContractVersion)
 	if err != nil {
 		return err
 	}
@@ -230,4 +265,48 @@ func RegistrationCreationManifestHash(basis Basis, claimID string) (string, erro
 		return "", err
 	}
 	return closureObjectManifestHash(basis, []ObjectClaimClassification{{NodeID: claimID}})
+}
+
+// RegistrationObjectManifestHash binds the complete admitted claim list of the
+// registration's source object, each claim with its lineage or unclassified
+// state. The list must be in ascending node ID order and must contain the
+// registered claim as unclassified. Computing it does not prove that the list
+// is complete; only the native loader and trigger read the stored claims.
+func RegistrationObjectManifestHash(basis Basis, claimID string, claims []ObjectClaimClassification) (string, error) {
+	if err := basis.Validate(); err != nil {
+		return "", err
+	}
+	if err := validateRecordID("claim_id", claimID, "canon-node:"); err != nil {
+		return "", err
+	}
+	if len(claims) == 0 || len(claims) > MaxClosureObjectClaims {
+		return "", fmt.Errorf("%w: registration object manifest must hold 1..%d claims", ErrClosureLimitExceeded, MaxClosureObjectClaims)
+	}
+	found := false
+	for i, c := range claims {
+		if err := validateRecordID("object claim", c.NodeID, "canon-node:"); err != nil {
+			return "", fmt.Errorf("%w: %v", ErrInvalidPayload, err)
+		}
+		if c.LineageKey != "" && !validLineageKey(c.LineageKey) {
+			return "", fmt.Errorf("%w: invalid object claim lineage key", ErrInvalidPayload)
+		}
+		if i > 0 && strings.Compare(claims[i-1].NodeID, c.NodeID) >= 0 {
+			return "", fmt.Errorf("%w: registration object manifest must be ordered and unique", ErrInvalidPayload)
+		}
+		if c.NodeID == claimID {
+			if c.LineageKey != "" {
+				return "", fmt.Errorf("%w: registered claim must be unclassified in the manifest", ErrInvalidPayload)
+			}
+			found = true
+		}
+	}
+	if !found {
+		return "", fmt.Errorf("%w: registered claim is missing from the object manifest", ErrInvalidPayload)
+	}
+	return closureObjectManifestHash(basis, claims)
+}
+
+// SortObjectClaims orders claims by node ID bytes, the order the manifest hash binds.
+func SortObjectClaims(claims []ObjectClaimClassification) {
+	slices.SortFunc(claims, func(a, b ObjectClaimClassification) int { return strings.Compare(a.NodeID, b.NodeID) })
 }

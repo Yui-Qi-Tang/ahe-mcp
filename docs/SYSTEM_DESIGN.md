@@ -429,7 +429,7 @@ Admission and review receipt share one transaction. Exact retries use the saved
 historical display and remain valid after later events; head conflicts during a
 new admission require a fresh review. Repository and derived endpoints are outside
 this contract. The getter rejects a self-target before asking for an impossible
-approval; an unchanged singleton claim may instead qualify for independent
+approval; an unchanged unclassified claim may instead qualify for independent
 initial registration below.
 
 Pending fresh native/reviewed v2 locks `proposal → governance → supersession head`
@@ -522,8 +522,13 @@ flowchart LR
 
 An unchanged observation can produce a new pending occurrence with the same
 canonical claim C. A separately provisioned `initial-lineage-reviewer` can append
-an independently reviewed registration R for an unclassified singleton external,
+an independently reviewed registration R for an unclassified external,
 verbatim source claim with no prior membership and an unused six-field lineage.
+If the claim is the only admitted claim of its source object, R uses
+`core-initial-lineage-registration/v1`; if the object has other admitted claims, R
+uses `core-initial-lineage-registration/v2`, which places the claim in a new slot,
+replaces nothing, lists the other claims in the review and does not judge their
+compatibility. A new version of an existing slot uses the supersession review.
 C must not be withdrawn
 or already superseded. The observation binds C's original snapshot/view; receipt
 IDs or timestamps alone do not prove provider recontact or freshness.
@@ -549,7 +554,11 @@ then check each selected lineage's typed membership/edge materialization and
 current object manifest. Replay applies R at anchor zero, then each v2 event N
 followed by registrations anchored at N, before event N+1. This permits a valid
 registered lineage at head zero without inventing a replacement event. Historical
-registration validity preserves the creation-time singleton condition; current
+registration validity preserves the creation-time conditions (for
+`core-initial-lineage-registration/v1`, a singleton object; for
+`core-initial-lineage-registration/v2`, a fresh claim and lineage, with the object
+claim list bound by manifest hash, so the object may already hold other events or
+registrations; at one anchor, v1 registrations replay before v2); current
 closure uses today's complete manifest, so a later unclassified sibling can
 block closure without invalidating the original registration receipt.
 
@@ -622,7 +631,7 @@ integrity checks without adding tables or changing policy v7. Configuration
 writes and workers use separate locks, allowing a new version during solving.
 The native worker applies an explicit currentness policy,
 localizes one contradictory condition set and recomputes changed snapshots.
-The current `ahe-consistency-worker` command requires explicit startup, schema 64
+The current `ahe-consistency-worker` command requires explicit startup, schema 65
 and database role policy v13. Query exposes five consistency read tools;
 core-records appends watch configuration
 with a launcher-bound recorder. Neither endpoint executes semantic extraction or
@@ -776,7 +785,7 @@ schema, not row-level tenant isolation. Reviewer table ACLs still permit trusted
 ACLs alone do not prove that all direct SQL passes exact review. DB owners/superusers
 remain within the trusted operations boundary.
 
-MCP has its own migration ledger, currently through 64, and requires role policy v13.
+MCP has its own migration ledger, currently through 65, and requires role policy v13.
 Same-numbered migrations from another Core repository cannot be applied directly.
 Migration/runtime checks cover names,
 checksums and protected schema objects. Failures do not automatically delete data or

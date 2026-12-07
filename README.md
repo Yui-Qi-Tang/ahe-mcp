@@ -8,7 +8,7 @@
 
 [Results](#evaluation) · [Quick start](#quick-start) · [First workflow](docs/FIRST_WORKFLOW.md) · [MCP setup](INSTALL.md)
 
-Development version: **unreleased** · schema **64** · role policy **v13** ·
+Development version: **unreleased** · schema **65** · role policy **v13** ·
 consistency watch **v1**. Go **1.27.3** module.
 
 Issue #18 Batch 1–4 contracts: [evidence governance, native review and current-use gates](internal/evidenceingestion/GOVERNANCE.md).

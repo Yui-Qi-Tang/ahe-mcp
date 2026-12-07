@@ -484,8 +484,9 @@ this profile. See [stable slots and existing stores](../../../INSTALL.md#stable-
 Successful replacement does not guarantee closure or current-use eligibility.
 Every admitted external source claim in the source-object manifest needs a
 reviewed lineage assignment, possibly in a different semantic slot. Assignment
-comes from justified fresh-v2 replacement, or the separately reviewed singleton
-initial-registration route below. There is no arbitrary mark-current writer.
+comes from justified fresh-v2 replacement, or the separately reviewed
+initial-registration route below (one claim per review). There is no arbitrary
+mark-current writer.
 Do not replace unrelated claims together or split a real provider object merely
 to close a lineage. Withdrawal alone does not remove an unclassified claim from
 the manifest. In fresh-v2, old targets become superseded; reassess the replacement,
@@ -495,8 +496,15 @@ instead retains C and requires reassessing that same C under the complete policy
 For unchanged same-C observations, do not self-target or assign a new revision
 merely to claim a semantic replacement.
 A separately provisioned `initial-lineage-reviewer` can register first membership
-only for an unclassified singleton admitted external source object and an unused
-lineage. Call `get_initial_lineage_registration_review` with C, the persisted
+only for an unclassified admitted external source claim and an unused lineage.
+The system selects the contract: `core-initial-lineage-registration/v1` when C is
+the only admitted claim of its source object, `core-initial-lineage-registration/v2`
+when the object has other admitted claims. v2 puts C in a new slot, replaces nothing
+and lists every other claim in the review; the slot name is not proof of fit, AHE
+does not check compatibility with the other claims, and other unclassified claims
+keep the object incomplete. A new version of an existing slot uses
+`get_supersession_review`, not this registration.
+Call `get_initial_lineage_registration_review` with C, the persisted
 original snapshot/view receipt and six-field basis; display the entire native
 review for independent human approval. Copy returned `request` as `review` and
 `subject` as `expected_subject`; send `apply_reviewed_initial_lineage_registration`

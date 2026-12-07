@@ -23,6 +23,7 @@ var requiredTablesByMigration = map[string][]string{
 	manualReviewProfileMigration:                 {"source_manual_review_profiles"},
 	historicalDerivationMigration:                {"canonical_historical_derivation_reviews"},
 	"000060_initial_lineage_registration.up.sql": {"canonical_initial_lineage_registrations"},
+	initialRegistrationV2Migration:               nil, // Trigger-function replacement only; no new tables.
 	contradictionEdgeMigration:                   {"canonical_contradiction_edge_events", "canonical_contradiction_pair_reopenings"},
 	contradictionReviewMigration:                 {"canonical_contradiction_review_bindings"},
 	governanceMigration:                          {"evidence_governance_head", "canonical_withdrawal_events", "source_assessment_events"},
