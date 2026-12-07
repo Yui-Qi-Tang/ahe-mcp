@@ -60,6 +60,9 @@ const (
 	EvidenceQueryStrategyMultisurface = "baseline_union_han_bigram_or_english_overlap"
 	// EvidenceQueryStrategyPracticalRecovery is one additional single-English-term lookup.
 	EvidenceQueryStrategyPracticalRecovery = "practical_single_english_term_recovery"
+	// EvidenceQueryStrategyIdentifierSubword lists, apart from exact matches, sentences
+	// whose identifiers contain the query as adjacent ASCII subwords.
+	EvidenceQueryStrategyIdentifierSubword = "identifier_subword"
 
 	// EvidenceQueryCompletionExactCandidates indicates that the exact strategy returned candidates.
 	EvidenceQueryCompletionExactCandidates = "exact_candidates_found"
@@ -77,6 +80,9 @@ const (
 	EvidenceQueryCompletionPracticalCandidates = "practical_single_term_recovery_candidates_found"
 	// EvidenceQueryCompletionPracticalNoMatch is bounded, never a global absence claim.
 	EvidenceQueryCompletionPracticalNoMatch = "practical_single_term_recovery_no_match"
+	// EvidenceQueryCompletionIdentifierSubwordCandidates means exact search found nothing
+	// and only the identifier subword route found candidates.
+	EvidenceQueryCompletionIdentifierSubwordCandidates = "identifier_subword_candidates_found"
 	// EvidenceQueryCompletionBoundedNoMatch indicates that every planned strategy returned zero candidates.
 	EvidenceQueryCompletionBoundedNoMatch = "bounded_retrieval_no_match"
 )
@@ -100,6 +106,8 @@ type EvidenceQueryAttempt struct {
 	NormalizedQueryTerms    []string
 	CandidateCount          int
 	Truncated               bool
+	// SkippedReason is set only when the strategy did not run.
+	SkippedReason string
 }
 
 // EvidenceQueryExecution is the authoritative description of one bounded query plan.
@@ -183,10 +191,12 @@ type EvidenceRetrievalSpan struct {
 	WithinProposalSourceRefs bool
 }
 
-// ProposalSearchQueryResult contains an exact lexical result page and its execution boundary.
+// ProposalSearchQueryResult contains an exact lexical result page, its execution
+// boundary and the separately listed identifier subword candidates.
 type ProposalSearchQueryResult struct {
-	Matches   []ProposalSearchResult
-	Execution EvidenceQueryExecution
+	Matches              []ProposalSearchResult
+	IdentifierCandidates IdentifierSubwordCandidates
+	Execution            EvidenceQueryExecution
 }
 
 // englishTextSearchConfig is the stemming configuration of the English stages

@@ -40,10 +40,10 @@ func TestIntegrationVerifyCurrentAcceptsAppliedSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("VerifyCurrent() error = %v", err)
 	}
-	if status.AppliedMigrations != 65 {
-		t.Fatalf("AppliedMigrations = %d, want 65", status.AppliedMigrations)
+	if status.AppliedMigrations != 66 {
+		t.Fatalf("AppliedMigrations = %d, want 66", status.AppliedMigrations)
 	}
-	if status.LatestMigration != "000065_initial_lineage_registration_v2.up.sql" {
+	if status.LatestMigration != "000066_identifier_subword_search.up.sql" {
 		t.Fatalf("LatestMigration = %q", status.LatestMigration)
 	}
 }
@@ -142,7 +142,7 @@ func TestIntegrationVerifyCurrentRejectsIncompleteMigrationLedger(t *testing.T) 
 	}
 	if _, err := pool.Exec(ctx, `
 		DELETE FROM schema_migrations
-		WHERE migration_name = '000065_initial_lineage_registration_v2.up.sql'
+		WHERE migration_name = '000066_identifier_subword_search.up.sql'
 	`); err != nil {
 		t.Fatalf("delete latest migration row: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestIntegrationVerifyCurrentRejectsIncompleteMigrationLedger(t *testing.T) 
 	if !errors.Is(err, ErrSchemaNotCurrent) {
 		t.Fatalf("VerifyCurrent() error = %v, want ErrSchemaNotCurrent", err)
 	}
-	if !strings.Contains(err.Error(), "64/65 embedded migrations are applied") {
+	if !strings.Contains(err.Error(), "65/66 embedded migrations are applied") {
 		t.Fatalf("VerifyCurrent() error = %v, want migration count detail", err)
 	}
 }
@@ -320,7 +320,7 @@ func TestIntegrationApplyUpAllowsRepositoryRunRequestReuseAndOneSourceRun(t *tes
 	if !changed {
 		t.Fatal("ApplyUp() changed = false, want migration 000043 applied")
 	}
-	assertMigrationCount(t, ctx, pool, 65)
+	assertMigrationCount(t, ctx, pool, 66)
 	assertMigrationIndexExists(t, ctx, pool, "extraction_runs_source_request_id_uq")
 	if _, err := VerifyCurrent(ctx, pool); err != nil {
 		t.Fatalf("VerifyCurrent() error = %v", err)
@@ -1204,7 +1204,7 @@ func TestIntegrationApplyUpBootstrapsLegacyBaseline(t *testing.T) {
 	if !changed {
 		t.Fatal("ApplyUp() changed = false, want true")
 	}
-	assertMigrationCount(t, ctx, pool, 65)
+	assertMigrationCount(t, ctx, pool, 66)
 	assertMigrationTableExists(t, ctx, pool, "repository_snapshots")
 	assertMigrationTableExists(t, ctx, pool, "source_file_snapshots")
 	assertMigrationTableExists(t, ctx, pool, "repository_snapshot_intake_requests")
@@ -2351,7 +2351,7 @@ func TestIntegrationSchemaBoundAPIsRejectTemporaryRelationShadowing(t *testing.T
 	qualifiedLedger := pgx.Identifier{schema, "schema_migrations"}.Sanitize()
 	if _, err := pool.Exec(ctx, `
 		DELETE FROM `+qualifiedLedger+`
-		WHERE migration_name = '000065_initial_lineage_registration_v2.up.sql'
+		WHERE migration_name = '000066_identifier_subword_search.up.sql'
 	`); err != nil {
 		t.Fatalf("make target migration ledger incomplete: %v", err)
 	}
@@ -2366,7 +2366,7 @@ func TestIntegrationSchemaBoundAPIsRejectTemporaryRelationShadowing(t *testing.T
 	}
 
 	pool.Reset()
-	if _, err := VerifyCurrentInSchema(ctx, pool, schema); !errors.Is(err, ErrSchemaNotCurrent) || !strings.Contains(err.Error(), "64/65") {
+	if _, err := VerifyCurrentInSchema(ctx, pool, schema); !errors.Is(err, ErrSchemaNotCurrent) || !strings.Contains(err.Error(), "65/66") {
 		t.Fatalf("VerifyCurrentInSchema() after reset error = %v, want incomplete target ledger", err)
 	}
 }

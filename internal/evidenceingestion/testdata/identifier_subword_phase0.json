@@ -1,0 +1,726 @@
+{
+    "note": "Synthetic public fixture from lab phase 0 (nocut rule). exact_ids come from to_tsvector(simple)@@plainto_tsquery(simple); rule_ids from the phase 0 SQL reference implementation, not from product code.",
+    "queries": [
+        {
+            "qid": "q01",
+            "query": "AaaBbbCcc",
+            "intended": [
+                "t01",
+                "t15"
+            ],
+            "rule_ids": [
+                "d02",
+                "d03",
+                "d05",
+                "t01",
+                "t15"
+            ],
+            "exact_ids": [
+                "d05"
+            ]
+        },
+        {
+            "qid": "q02",
+            "query": "BbbCcc",
+            "intended": [
+                "t01",
+                "t15"
+            ],
+            "rule_ids": [
+                "d02",
+                "d03",
+                "d05",
+                "d06",
+                "d07",
+                "t01",
+                "t15"
+            ],
+            "exact_ids": [
+                "d02",
+                "d06",
+                "d07"
+            ]
+        },
+        {
+            "qid": "q03",
+            "query": "getAaaBbbCcc",
+            "intended": [
+                "t01",
+                "t15"
+            ],
+            "rule_ids": [
+                "t01",
+                "t15"
+            ],
+            "exact_ids": [
+                "t01"
+            ]
+        },
+        {
+            "qid": "q04",
+            "query": "DddEeeFff",
+            "intended": [
+                "t02"
+            ],
+            "rule_ids": [
+                "t02"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q05",
+            "query": "EeeFff",
+            "intended": [
+                "t02"
+            ],
+            "rule_ids": [
+                "t02"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q06",
+            "query": "HTTPServer",
+            "intended": [
+                "t03"
+            ],
+            "rule_ids": [
+                "d10",
+                "t03"
+            ],
+            "exact_ids": [
+                "t03"
+            ]
+        },
+        {
+            "qid": "q07",
+            "query": "Server",
+            "intended": [
+                "t03"
+            ],
+            "rule_ids": [
+                "d09",
+                "d10",
+                "t03"
+            ],
+            "exact_ids": [
+                "d09",
+                "d10"
+            ]
+        },
+        {
+            "qid": "q08",
+            "query": "Widget.render",
+            "intended": [
+                "t04"
+            ],
+            "rule_ids": [
+                "d12",
+                "t04"
+            ],
+            "exact_ids": [
+                "t04"
+            ]
+        },
+        {
+            "qid": "q09",
+            "query": "render",
+            "intended": [
+                "t04"
+            ],
+            "rule_ids": [
+                "d11",
+                "d12",
+                "t04"
+            ],
+            "exact_ids": [
+                "d11",
+                "d12"
+            ]
+        },
+        {
+            "qid": "q10",
+            "query": "storage.Cache.evict",
+            "intended": [
+                "t05"
+            ],
+            "rule_ids": [
+                "t05"
+            ],
+            "exact_ids": [
+                "t05"
+            ]
+        },
+        {
+            "qid": "q11",
+            "query": "Cache.evict",
+            "intended": [
+                "t05"
+            ],
+            "rule_ids": [
+                "t05"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q12",
+            "query": "Cache evict",
+            "intended": [
+                "t05"
+            ],
+            "rule_ids": [
+                "d13",
+                "t05"
+            ],
+            "exact_ids": [
+                "d13"
+            ]
+        },
+        {
+            "qid": "q13",
+            "query": "retry_max_count",
+            "intended": [
+                "t06"
+            ],
+            "rule_ids": [
+                "t06"
+            ],
+            "exact_ids": [
+                "d14",
+                "d15",
+                "t06"
+            ]
+        },
+        {
+            "qid": "q14",
+            "query": "max_count",
+            "intended": [
+                "t06"
+            ],
+            "rule_ids": [
+                "t06"
+            ],
+            "exact_ids": [
+                "d14",
+                "d15",
+                "t06"
+            ]
+        },
+        {
+            "qid": "q15",
+            "query": "cache-warm-start",
+            "intended": [
+                "t07"
+            ],
+            "rule_ids": [
+                "t07"
+            ],
+            "exact_ids": [
+                "t07"
+            ]
+        },
+        {
+            "qid": "q16",
+            "query": "warm-start",
+            "intended": [
+                "t07"
+            ],
+            "rule_ids": [
+                "t07"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q17",
+            "query": "internal/store/loader.go",
+            "intended": [
+                "t08"
+            ],
+            "rule_ids": [
+                "t08"
+            ],
+            "exact_ids": [
+                "t08"
+            ]
+        },
+        {
+            "qid": "q18",
+            "query": "store/loader",
+            "intended": [
+                "t08"
+            ],
+            "rule_ids": [
+                "d18",
+                "t08"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q19",
+            "query": "loader.go",
+            "intended": [
+                "t08"
+            ],
+            "rule_ids": [
+                "d18",
+                "t08"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q20",
+            "query": "core::RetryPolicy",
+            "intended": [
+                "t09"
+            ],
+            "rule_ids": [
+                "t09"
+            ],
+            "exact_ids": [
+                "t09"
+            ]
+        },
+        {
+            "qid": "q21",
+            "query": "RetryPolicy",
+            "intended": [
+                "t09"
+            ],
+            "rule_ids": [
+                "t09"
+            ],
+            "exact_ids": [
+                "t09"
+            ]
+        },
+        {
+            "qid": "q22",
+            "query": "sha256",
+            "intended": [
+                "t10"
+            ],
+            "rule_ids": [
+                "t10"
+            ],
+            "exact_ids": [
+                "t10"
+            ]
+        },
+        {
+            "qid": "q23",
+            "query": "sha",
+            "intended": [
+                "t10"
+            ],
+            "rule_ids": [
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q24",
+            "query": "256",
+            "intended": [
+                "t10"
+            ],
+            "rule_ids": [
+                "d21"
+            ],
+            "exact_ids": [
+                "d21"
+            ]
+        },
+        {
+            "qid": "q25",
+            "query": "v2",
+            "intended": [
+                "t11"
+            ],
+            "rule_ids": [
+                "t11"
+            ],
+            "exact_ids": [
+                "t11"
+            ]
+        },
+        {
+            "qid": "q26",
+            "query": "getX509Cert",
+            "intended": [
+                "t12"
+            ],
+            "rule_ids": [
+                "t12"
+            ],
+            "exact_ids": [
+                "t12"
+            ]
+        },
+        {
+            "qid": "q27",
+            "query": "X509Cert",
+            "intended": [
+                "t12"
+            ],
+            "rule_ids": [
+                "t12"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q28",
+            "query": "X509",
+            "intended": [
+                "t12"
+            ],
+            "rule_ids": [
+                "t12"
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q29",
+            "query": "Cert",
+            "intended": [
+                "t12"
+            ],
+            "rule_ids": [
+                "d24",
+                "d25",
+                "t12"
+            ],
+            "exact_ids": [
+                "d24",
+                "d25"
+            ]
+        },
+        {
+            "qid": "q30",
+            "query": "_cacheSize",
+            "intended": [
+                "t13"
+            ],
+            "rule_ids": [
+                "t13"
+            ],
+            "exact_ids": [
+                "t13"
+            ]
+        },
+        {
+            "qid": "q31",
+            "query": "cacheSize",
+            "intended": [
+                "t13"
+            ],
+            "rule_ids": [
+                "t13"
+            ],
+            "exact_ids": [
+                "t13"
+            ]
+        },
+        {
+            "qid": "q32",
+            "query": "MAX_SIZE",
+            "intended": [
+                "t14"
+            ],
+            "rule_ids": [
+                "t14"
+            ],
+            "exact_ids": [
+                "d27",
+                "t14"
+            ]
+        },
+        {
+            "qid": "q33",
+            "query": "SIZE",
+            "intended": [
+                "t14"
+            ],
+            "rule_ids": [
+                "d26",
+                "d27",
+                "t13",
+                "t14"
+            ],
+            "exact_ids": [
+                "d26",
+                "d27",
+                "t14"
+            ]
+        },
+        {
+            "qid": "q34",
+            "query": "函式",
+            "intended": [
+            ],
+            "rule_ids": [
+            ],
+            "exact_ids": [
+            ]
+        },
+        {
+            "qid": "q35",
+            "query": "Aaa Bbb",
+            "intended": [
+                "t01",
+                "t15"
+            ],
+            "rule_ids": [
+                "d01",
+                "d02",
+                "d03",
+                "d04",
+                "d05",
+                "t01",
+                "t15"
+            ],
+            "exact_ids": [
+                "d03"
+            ]
+        },
+        {
+            "qid": "q36",
+            "query": "Aaa Ccc",
+            "intended": [
+                "t01",
+                "t15"
+            ],
+            "rule_ids": [
+                "d01",
+                "d02",
+                "d03",
+                "d04",
+                "d05",
+                "t01",
+                "t15"
+            ],
+            "exact_ids": [
+                "d03"
+            ]
+        }
+    ],
+    "sentences": [
+        {
+            "id": "d01",
+            "kind": "distractor",
+            "text": "Handlers getAaaX and setBbbY and finally Ccc are listed."
+        },
+        {
+            "id": "d02",
+            "kind": "distractor",
+            "text": "The pair fooAaa BbbCcc is unrelated."
+        },
+        {
+            "id": "d03",
+            "kind": "distractor",
+            "text": "Aaa Bbb Ccc are placeholder words."
+        },
+        {
+            "id": "d04",
+            "kind": "distractor",
+            "text": "The helper getCccBbbAaa is unrelated."
+        },
+        {
+            "id": "d05",
+            "kind": "distractor",
+            "text": "The AaaBbbCcc token is unused."
+        },
+        {
+            "id": "d06",
+            "kind": "distractor",
+            "text": "The BbbCcc type is unused."
+        },
+        {
+            "id": "d07",
+            "kind": "distractor",
+            "text": "Another BbbCcc is present."
+        },
+        {
+            "id": "d08",
+            "kind": "distractor",
+            "text": "Calls getDddFff and setEee are different."
+        },
+        {
+            "id": "d09",
+            "kind": "distractor",
+            "text": "The HTTP proxy and the Server pool are separate."
+        },
+        {
+            "id": "d10",
+            "kind": "distractor",
+            "text": "The HTTP Server is a separate product."
+        },
+        {
+            "id": "d11",
+            "kind": "distractor",
+            "text": "Widget renders; render is also a Gadget method."
+        },
+        {
+            "id": "d12",
+            "kind": "distractor",
+            "text": "Widget render is documented separately."
+        },
+        {
+            "id": "d13",
+            "kind": "distractor",
+            "text": "Cache entries evict later."
+        },
+        {
+            "id": "d14",
+            "kind": "distractor",
+            "text": "The max retry count is five."
+        },
+        {
+            "id": "d15",
+            "kind": "distractor",
+            "text": "Retry later; the max is large and count is low."
+        },
+        {
+            "id": "d16",
+            "kind": "distractor",
+            "text": "Warm cache start is slow."
+        },
+        {
+            "id": "d17",
+            "kind": "distractor",
+            "text": "Store the loader and go home."
+        },
+        {
+            "id": "d18",
+            "kind": "distractor",
+            "text": "Store loader go are words."
+        },
+        {
+            "id": "d19",
+            "kind": "distractor",
+            "text": "Retry and Policy are separate."
+        },
+        {
+            "id": "d20",
+            "kind": "distractor",
+            "text": "Verify the sha512 digest instead."
+        },
+        {
+            "id": "d21",
+            "kind": "distractor",
+            "text": "The sha1 and 256 bits values differ."
+        },
+        {
+            "id": "d22",
+            "kind": "distractor",
+            "text": "Clients use v1 and 2 retries."
+        },
+        {
+            "id": "d23",
+            "kind": "distractor",
+            "text": "Version v 2 is old."
+        },
+        {
+            "id": "d24",
+            "kind": "distractor",
+            "text": "The X.509 Cert is expired."
+        },
+        {
+            "id": "d25",
+            "kind": "distractor",
+            "text": "The x value and 509 code and cert are separate."
+        },
+        {
+            "id": "d26",
+            "kind": "distractor",
+            "text": "The cache and size are separate."
+        },
+        {
+            "id": "d27",
+            "kind": "distractor",
+            "text": "The max value and the size are separate."
+        },
+        {
+            "id": "t01",
+            "kind": "target",
+            "text": "The handler getAaaBbbCcc returns the cached value."
+        },
+        {
+            "id": "t02",
+            "kind": "target",
+            "text": "Call GetDddEeeFff before closing the stream."
+        },
+        {
+            "id": "t03",
+            "kind": "target",
+            "text": "The HTTPServer listens on the configured port."
+        },
+        {
+            "id": "t04",
+            "kind": "target",
+            "text": "Invoke Widget.render to draw the panel."
+        },
+        {
+            "id": "t05",
+            "kind": "target",
+            "text": "Use storage.Cache.evict to drop stale entries."
+        },
+        {
+            "id": "t06",
+            "kind": "target",
+            "text": "Set retry_max_count to five."
+        },
+        {
+            "id": "t07",
+            "kind": "target",
+            "text": "Enable cache-warm-start before deploy."
+        },
+        {
+            "id": "t08",
+            "kind": "target",
+            "text": "Edit internal/store/loader.go to change the loader."
+        },
+        {
+            "id": "t09",
+            "kind": "target",
+            "text": "Use core::RetryPolicy for backoff."
+        },
+        {
+            "id": "t10",
+            "kind": "target",
+            "text": "Verify the sha256 digest of the archive."
+        },
+        {
+            "id": "t11",
+            "kind": "target",
+            "text": "Migrate clients to the v2 endpoint."
+        },
+        {
+            "id": "t12",
+            "kind": "target",
+            "text": "Call getX509Cert to read the certificate."
+        },
+        {
+            "id": "t13",
+            "kind": "target",
+            "text": "The field _cacheSize is internal."
+        },
+        {
+            "id": "t14",
+            "kind": "target",
+            "text": "Limit the buffer with MAX_SIZE."
+        },
+        {
+            "id": "t15",
+            "kind": "target",
+            "text": "請呼叫getAaaBbbCcc函式來取得資料。"
+        }
+    ]
+}

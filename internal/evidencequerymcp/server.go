@@ -150,15 +150,44 @@ type GroundedSearchMatch struct {
 	Record GetEvidenceRecordResponse `json:"record"`
 }
 
+// IdentifierSubwordMethod names how identifier candidates were matched.
+const IdentifierSubwordMethod = "ascii_subword_phrases_all_terms"
+
+// IdentifierCandidateBasis states which subword phrases matched, one phrase per query term.
+type IdentifierCandidateBasis struct {
+	Method              string     `json:"method"`
+	Surface             string     `json:"surface"`
+	QuerySubwordPhrases [][]string `json:"query_subword_phrases"`
+}
+
+// IdentifierCandidate is a sentence that contains the query only as adjacent identifier
+// subwords. It is not an exact match, and Rank is not reliability.
+type IdentifierCandidate struct {
+	Rank           float64                   `json:"rank"`
+	Record         GetEvidenceRecordResponse `json:"record"`
+	RetrievalBasis IdentifierCandidateBasis  `json:"retrieval_basis"`
+}
+
+// IdentifierCandidates lists candidates apart from matches. It never repeats an exact match,
+// including exact matches that Limit cut off.
+type IdentifierCandidates struct {
+	Candidates []IdentifierCandidate `json:"candidates"`
+	Count      int                   `json:"count"`
+	Limit      int                   `json:"limit"`
+	Truncated  bool                  `json:"truncated"`
+	Limitation string                `json:"limitation"`
+}
+
 // SearchEvidenceRecordsResponse contains only persisted, provenance-rich proposal matches.
 type SearchEvidenceRecordsResponse struct {
-	SchemaVersion  string                         `json:"schema_version"`
-	Query          string                         `json:"query"`
-	QueryExecution GroundedEvidenceQueryExecution `json:"query_execution"`
-	Matches        []GroundedSearchMatch          `json:"matches"`
-	Count          int                            `json:"count"`
-	Limit          int                            `json:"limit"`
-	LifecycleScope string                         `json:"lifecycle_scope"`
+	SchemaVersion        string                         `json:"schema_version"`
+	Query                string                         `json:"query"`
+	QueryExecution       GroundedEvidenceQueryExecution `json:"query_execution"`
+	Matches              []GroundedSearchMatch          `json:"matches"`
+	Count                int                            `json:"count"`
+	IdentifierCandidates IdentifierCandidates           `json:"identifier_candidates"`
+	Limit                int                            `json:"limit"`
+	LifecycleScope       string                         `json:"lifecycle_scope"`
 }
 
 // GetGroundedEvidenceBriefRequest is a bounded deterministic query over persisted evidence.
@@ -204,6 +233,8 @@ type GroundedEvidenceQueryAttempt struct {
 	NormalizedQueryTerms    []string `json:"normalized_query_terms"`
 	CandidateCount          int      `json:"candidate_count"`
 	Truncated               bool     `json:"truncated"`
+	// SkippedReason is present only when the strategy did not run.
+	SkippedReason string `json:"skipped_reason,omitempty"`
 }
 
 // GroundedEvidenceQueryExecution is the authoritative bounded query trace.
@@ -659,7 +690,7 @@ func (s *Server) Tools() []ToolDefinition {
 		},
 		{
 			Name:        ToolSearchEvidenceRecords,
-			Description: "Run one exact bounded lexical lookup over persisted proposal statements and return complete grounded records. For information needs use get_grounded_evidence_brief; complete empty exact lookups include recovery_options for separate opt-in retries.",
+			Description: "Run one exact bounded lexical lookup over persisted proposal statements and return complete grounded records. Separately, identifier_candidates lists sentences where the query appears only as adjacent subwords of an identifier (for example AaaBbbCcc inside getAaaBbbCcc); they are not exact matches, never repeat an exact match, and no candidates is not proof of absence. For information needs use get_grounded_evidence_brief; complete empty exact lookups include recovery_options for separate opt-in retries.",
 			ReadOnly:    true,
 		},
 		{
@@ -1103,12 +1134,31 @@ func (s *Server) SearchEvidenceRecords(ctx context.Context, req SearchEvidenceRe
 	for _, match := range result.Matches {
 		matches = append(matches, GroundedSearchMatch{Rank: match.Rank, Record: mapProposalResult(match.Record)})
 	}
+	candidates := make([]IdentifierCandidate, 0, len(result.IdentifierCandidates.Candidates))
+	for _, candidate := range result.IdentifierCandidates.Candidates {
+		candidates = append(candidates, IdentifierCandidate{
+			Rank:   candidate.Rank,
+			Record: mapProposalResult(candidate.Record),
+			RetrievalBasis: IdentifierCandidateBasis{
+				Method:              IdentifierSubwordMethod,
+				Surface:             evidenceingestion.EvidenceQuerySearchSurfaceProposalStatement,
+				QuerySubwordPhrases: candidate.SubwordPhrases,
+			},
+		})
+	}
 	return SearchEvidenceRecordsResponse{
 		SchemaVersion:  evidenceSearchSchemaV2,
 		Query:          result.Execution.OriginalQuery,
 		QueryExecution: mapGroundedEvidenceQueryExecution(result.Execution),
 		Matches:        matches,
 		Count:          len(matches),
+		IdentifierCandidates: IdentifierCandidates{
+			Candidates: candidates,
+			Count:      len(candidates),
+			Limit:      result.IdentifierCandidates.Limit,
+			Truncated:  result.IdentifierCandidates.Truncated,
+			Limitation: result.IdentifierCandidates.Limitation,
+		},
 		Limit:          result.Execution.Limit,
 		LifecycleScope: result.Execution.Filters.LifecycleScope,
 	}, nil
@@ -2423,6 +2473,7 @@ func mapGroundedEvidenceQueryExecution(execution evidenceingestion.EvidenceQuery
 			NormalizedQueryTerms:    append([]string(nil), attempt.NormalizedQueryTerms...),
 			CandidateCount:          attempt.CandidateCount,
 			Truncated:               attempt.Truncated,
+			SkippedReason:           attempt.SkippedReason,
 		})
 	}
 	return GroundedEvidenceQueryExecution{

@@ -2,7 +2,7 @@
 
 ## Unreleased — current baseline
 
-The current development build requires schema **65** and role policy **v13**.
+The current development build requires schema **66** and role policy **v13**.
 This summary covers implemented changes since the dated entries below; it is
 not a release announcement.
 
@@ -12,6 +12,35 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Schema 66 (identifier subword search, #40): `get_query_contract` returns
+  `expected_migration: 000066_identifier_subword_search.up.sql` (was
+  `000065_initial_lineage_registration_v2.up.sql`); role policy stays v13, so
+  no role upgrade is needed, only `ahe-migrate`. Migration 66 only creates a GIN
+  expression index on `proposal_occurrences` (built without `CONCURRENTLY`, so
+  writes wait during the build); it changes no row and no function. The
+  `search_evidence_records` response keeps `schema_version`
+  `evidence-search-v2` and gains the field `identifier_candidates`
+  (`candidates`, `count`, `limit`, `truncated`, `limitation`). Each candidate has
+  `rank`, `record` (the same record shape as a match) and `retrieval_basis`
+  (`method`, `surface`, `query_subword_phrases`). It lists sentences where the
+  query appears only as adjacent subwords of an identifier (`AaaBbbCcc` inside
+  `getAaaBbbCcc`), never repeats a sentence in `matches` (also not one cut off
+  by `limit`), and is bounded by the request `limit` with its own `truncated`.
+  `matches`, `count`, their order, `truncated`, `candidate_count` and
+  `search_complete_within_surface` are unchanged. `query_execution.attempts`
+  has one more entry, strategy `identifier_subword`, so `query_count` is one
+  higher than before and an attempt may carry the new field `skipped_reason`
+  (only when the query has no ASCII subwords). `completion_reason` is unchanged
+  when the exact route has matches; with none it is
+  `identifier_subword_candidates_found` when candidates exist (before:
+  `bounded_retrieval_no_match`) and `bounded_retrieval_no_match` when not. A
+  consumer that treated an empty `matches` as no result must also read
+  `identifier_candidates`, and one that checks `query_count` or the attempt list
+  must accept the extra entry. Candidates are not exact matches, their order is
+  not reliability, and none found is not absence. `statement_text` is never
+  modified. The grounded brief modes, `suggest_intake_conflicts`,
+  `get_evidence_use_state` and `check_current_evidence_plan` return the same
+  bytes.
 - Schema 65 (initial lineage registration v2, #38): `get_query_contract`
   returns `expected_migration: 000065_initial_lineage_registration_v2.up.sql`
   (was `000064_contradiction_corrections.up.sql`); role policy stays v13, so

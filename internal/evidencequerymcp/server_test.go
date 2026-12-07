@@ -1478,6 +1478,51 @@ func TestCallToolSearchesGroundedEvidenceRecords(t *testing.T) {
 	}
 }
 
+func TestCallToolSearchReturnsIdentifierCandidatesApartFromMatches(t *testing.T) {
+	core := &fakeQueryCore{
+		searchResult: []evidenceingestion.ProposalSearchResult{{Record: testQueryResult("occ:exact"), Rank: 0.5}},
+		searchCandidates: evidenceingestion.IdentifierSubwordCandidates{
+			Candidates: []evidenceingestion.IdentifierSubwordCandidate{{
+				Record: testQueryResult("occ:identifier"), Rank: 0.25, SubwordPhrases: [][]string{{"aaa", "bbb", "ccc"}},
+			}},
+			Limit:      3,
+			Truncated:  true,
+			Limitation: evidenceingestion.IdentifierSubwordLimitation,
+		},
+	}
+	data, err := newServer(core).CallTool(context.Background(), ToolSearchEvidenceRecords, []byte(`{"query":"AaaBbbCcc","limit":3}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var response SearchEvidenceRecordsResponse
+	if err := json.Unmarshal(data, &response); err != nil {
+		t.Fatal(err)
+	}
+	if response.SchemaVersion != evidenceSearchSchemaV2 || response.Count != 1 || response.Matches[0].Record.RecordRef.ID != "occ:exact" {
+		t.Fatalf("exact part changed: %+v", response)
+	}
+	candidates := response.IdentifierCandidates
+	if candidates.Count != 1 || candidates.Limit != 3 || !candidates.Truncated || candidates.Limitation != evidenceingestion.IdentifierSubwordLimitation {
+		t.Fatalf("candidate envelope = %+v", candidates)
+	}
+	got := candidates.Candidates[0]
+	if got.Record.RecordRef.ID != "occ:identifier" || got.Rank != 0.25 || got.RetrievalBasis.Method != IdentifierSubwordMethod ||
+		got.RetrievalBasis.Surface != evidenceingestion.EvidenceQuerySearchSurfaceProposalStatement ||
+		len(got.RetrievalBasis.QuerySubwordPhrases) != 1 || strings.Join(got.RetrievalBasis.QuerySubwordPhrases[0], " ") != "aaa bbb ccc" {
+		t.Fatalf("candidate = %+v", got)
+	}
+
+	// No candidates is an explicit empty list, never null; skipped_reason stays out of
+	// attempts that ran.
+	empty, err := newServer(&fakeQueryCore{}).CallTool(context.Background(), ToolSearchEvidenceRecords, []byte(`{"query":"nothing"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(empty), `"candidates":[]`) || strings.Contains(string(empty), "skipped_reason") {
+		t.Fatalf("empty candidates response = %s", empty)
+	}
+}
+
 func TestCallToolGetsRepositoryRelationProvenance(t *testing.T) {
 	relation := testRepositoryRelationResult("occ:relation")
 	server := newServer(&fakeQueryCore{result: relation})
@@ -2562,6 +2607,7 @@ type fakeQueryCore struct {
 	listErr                           error
 	searchInput                       evidenceingestion.ProposalSearchInput
 	searchResult                      []evidenceingestion.ProposalSearchResult
+	searchCandidates                  evidenceingestion.IdentifierSubwordCandidates
 	searchErr                         error
 	canonicalRelationResult           evidenceingestion.CanonicalRelationQueryResult
 	canonicalRelationErr              error
@@ -2697,8 +2743,9 @@ func (c *fakeQueryCore) SearchProposalRecordsPage(_ context.Context, input evide
 		execution.Attempts[0].CandidateCount = 0
 	}
 	return evidenceingestion.ProposalSearchQueryResult{
-		Matches:   append([]evidenceingestion.ProposalSearchResult(nil), c.searchResult...),
-		Execution: execution,
+		Matches:              append([]evidenceingestion.ProposalSearchResult(nil), c.searchResult...),
+		IdentifierCandidates: c.searchCandidates,
+		Execution:            execution,
 	}, nil
 }
 

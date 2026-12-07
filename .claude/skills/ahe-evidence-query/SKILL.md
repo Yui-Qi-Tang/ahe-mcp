@@ -30,7 +30,7 @@ Choose the smallest useful entry point for the question:
 | --- | --- |
 | A known record | `get_evidence_record` |
 | An information need or search phrase | `get_grounded_evidence_brief` (defaults to `deterministic_lexical_recovery`) |
-| An intentionally exact lexical lookup over proposal statements | `search_evidence_records` (exact-only; no `query_mode`) |
+| An intentionally exact lexical lookup over proposal statements | `search_evidence_records` (exact-only matches; `identifier_candidates` lists separate, non-exact identifier-subword candidates; no `query_mode`) |
 | Records for an exact source, revision or lifecycle scope | `list_evidence_records` |
 | Supporting links and their recorded basis | `list_evidence_neighbors`, `get_relation_provenance` |
 | A path or topology within a bounded snapshot | `open_canonical_read_view`, then `find_canonical_path` or `get_canonical_topology_diagnostics` |

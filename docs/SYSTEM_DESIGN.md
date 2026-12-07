@@ -631,7 +631,7 @@ integrity checks without adding tables or changing policy v7. Configuration
 writes and workers use separate locks, allowing a new version during solving.
 The native worker applies an explicit currentness policy,
 localizes one contradictory condition set and recomputes changed snapshots.
-The current `ahe-consistency-worker` command requires explicit startup, schema 65
+The current `ahe-consistency-worker` command requires explicit startup, schema 66
 and database role policy v13. Query exposes five consistency read tools;
 core-records appends watch configuration
 with a launcher-bound recorder. Neither endpoint executes semantic extraction or
@@ -695,6 +695,37 @@ grounded brief; their defaults are not interchangeable.
 | `experimental_han_lexical_recovery_v1` | Adds literal Han all-term matching only after recovery-v2 ends with zero results; mixed ASCII follows separate rules |
 | `experimental_multisurface_lexical_v1` | Research mode; unions baseline candidates with statement/bounded-source-body candidates |
 | `practical_multisurface_lexical_v1` | Explicit practical query mode; conditional zero-hit expansion and restrictions on auxiliary Han terms |
+
+### Identifier subword candidates
+
+`search_evidence_records` also runs a second, separate route on every call, and
+returns its sentences in `identifier_candidates`, never in `matches`. It finds a
+query written as one identifier (`AaaBbbCcc`) inside a longer one (`getAaaBbbCcc`)
+that the exact route cannot match, because `simple` normalization keeps an
+unbroken identifier as one token.
+
+Rule `nocut` (migration 66). Only ASCII letters and digits form words; every other
+character, including Han, separates. A word is cut between a lowercase letter or
+digit and a following capital, and before the last capital of a capital run that is
+followed by lowercase (`HTTPServer` → `http server`). Letters and digits are never
+cut from each other. Everything is lowercased. Each whitespace-separated query term
+is split the same way and must appear as an adjacent, ordered phrase
+(`phraseto_tsquery`); all terms must match, and adjacency may cross identifier
+boundaries. `sha` does not find `sha256`, and non-ASCII letters are not split. The
+sentence text is never modified; the form exists only inside a GIN expression index
+and the query.
+
+A candidate excludes every sentence the exact query matches under the same filters,
+including exact matches cut off by `limit`, so `matches` plus `identifier_candidates`
+never repeat. Candidates use the request `limit` and their own `truncated` flag, and
+carry a `retrieval_basis` with the matched subword phrases. Their order is not
+reliability, they are not exact matches, and none found is not absence. Adjacent
+false hits are accepted; there is no ranking weight to hide them. The route appends
+one `identifier_subword` entry to `query_execution.attempts`; a query with no ASCII
+subwords skips it and the entry records `skipped_reason`. The completion reason is
+unchanged when the exact route has hits; with none it is
+`identifier_subword_candidates_found` if candidates exist, else
+`bounded_retrieval_no_match`. The grounded brief and its modes do not use this route.
 
 A `simple` match does not stop recovery-v2 early; English morphology still runs.
 The English stages (morphology, relaxation and multisurface English lexemes) use
@@ -785,7 +816,7 @@ schema, not row-level tenant isolation. Reviewer table ACLs still permit trusted
 ACLs alone do not prove that all direct SQL passes exact review. DB owners/superusers
 remain within the trusted operations boundary.
 
-MCP has its own migration ledger, currently through 65, and requires role policy v13.
+MCP has its own migration ledger, currently through 66, and requires role policy v13.
 Same-numbered migrations from another Core repository cannot be applied directly.
 Migration/runtime checks cover names,
 checksums and protected schema objects. Failures do not automatically delete data or
