@@ -9,14 +9,14 @@ For architecture, authority, and algorithms, see [system design](docs/SYSTEM_DES
 ## Installation scope
 
 Build the reviewed source commit using the steps below. The current MCP schema
-is 65. Query/intake/source-reviewer inventories are 29/6/3. Separate
+is 66. Query/intake/source-reviewer inventories are 29/6/3. Separate
 `relation-reviewer`, `endpoint-reviewer` and `repository-intake` profiles expose
 4/3/2 tools. The separate `supersession-reviewer`, `initial-lineage-reviewer` and
 `contradiction-reviewer` each expose 2 tools, as does
 `contradiction-withdrawal-reviewer` and `contradiction-reopening-reviewer`; the independent
 `historical-derivation-reviewer` also exposes 2 tools; `withdrawal-reviewer` and
 `source-assessment-reviewer` each expose 4 tools. `core-records` exposes six
-record/configuration tools. The full migration chain through 65 and role policy
+record/configuration tools. The full migration chain through 66 and role policy
 v13 are required. Do not perform a
 binary-only replacement against an older schema or reuse source-review
 credentials for endpoint/relation writes.
@@ -185,7 +185,7 @@ DATABASE_DSN="$(cat /absolute/private/ahe/migration-database-dns)" \
 Success returns credential-free JSON containing `schema_version`, `schema`,
 `changed`, `applied_migrations`, and `latest_migration`. Repeating the command is
 safe when the selected schema, migration ledger and checksums match. The current
-native schema is 65; every applied migration's recorded checksum must match its
+native schema is 66; every applied migration's recorded checksum must match its
 embedded file, and migrations 1–64 are unchanged.
 Migration 43 retains the partial unique source-extraction request index.
 Migration 44 requires no proposal/canonical/admission authority and exactly the
@@ -316,7 +316,7 @@ transferred to a different process/visibility cut.
 
 These are separately provisioned profiles, not extra source-reviewer tools.
 These profiles were introduced in migration 49; the current build requires the
-full migration chain through 65 and role policy v13. Provision or upgrade and
+full migration chain through 66 and role policy v13. Provision or upgrade and
 verify matching roles with the operator workflow above.
 For fresh installations, provision distinct fresh
 pairs for the new installation and verify each one, rather than rerunning
@@ -424,7 +424,7 @@ before choosing a flow. Provisioning a reviewer does not supply a valid
 replacement or a human decision, and successful replacement does not guarantee
 closure or current-use eligibility.
 
-The separately provisioned `supersession-reviewer` requires schema 65 / policy v13.
+The separately provisioned `supersession-reviewer` requires schema 66 / policy v13.
 Use the same protected launcher configuration as other reviewer profiles with
 its own fixed principal, bounded LOGIN and NOLOGIN group. Run
 `AHE_RUNTIME_PROFILE=supersession-reviewer ./bin/ahe-runtime-admin provision`
@@ -754,7 +754,7 @@ existing contracts.
 
 ## Upgrade
 
-This build requires schema **65** and database role policy **v13**. Updating a
+This build requires schema **66** and database role policy **v13**. Updating a
 schema-49 installation is **not** a binary-only replacement: migrations 50–53 add
 Core record and consistency-history tables. From schema 49, all profiles need
 SELECT on eleven new tables; from schema 52, five new diagnostic tables. Refresh
@@ -782,6 +782,15 @@ rows, leaves the v1 conditions unchanged, and adds no table, column or grant: ro
 policy stays v13 and, as with migration 63, it needs no grant change. Migrations
 1–64 and existing registration receipt bytes are unchanged. The down migration
 refuses once a v2 registration exists.
+
+From schema 65 / policy v13, apply migration 66. It creates one GIN expression
+index on `proposal_occurrences` over the identifier-subword form of
+`statement_text`, which `search_evidence_records` uses for `identifier_candidates`.
+It adds no table, column, function or grant: role policy stays v13 and no role
+upgrade is needed. The index is built without `CONCURRENTLY`, so writes to
+`proposal_occurrences` wait while it builds; apply it with serving processes
+stopped, as for any migration. Migrations 1–65 and all stored rows are unchanged;
+the down migration drops the index.
 
 For a separately authorized upgrade, protect a backup, stop serving processes,
 record old/new commits, apply the product's `ahe-migrate`, and refresh the same
@@ -907,7 +916,7 @@ embedded migration names and checksums.
 
 ## Independent contradiction reviewer
 
-The separately provisioned `contradiction-reviewer` requires schema 65 / policy
+The separately provisioned `contradiction-reviewer` requires schema 66 / policy
 v13. Its exact tools are `get_contradiction_review` and
 `apply_reviewed_contradiction`. Provision a dedicated role/LOGIN and protected
 launcher configuration with this profile using the same runtime-admin procedure
@@ -926,7 +935,7 @@ binding but cannot prove that a human read or semantically verified the display.
 ### Contradiction edge withdrawal reviewer
 
 Correcting an erroneously approved pair uses the separate
-`contradiction-withdrawal-reviewer` (schema 65 / policy v13), provisioned with
+`contradiction-withdrawal-reviewer` (schema 66 / policy v13), provisioned with
 its own role/LOGIN and protected launcher configuration. Its exact tools are
 `get_contradiction_withdrawal_review` and `apply_reviewed_contradiction_withdrawal`;
 it has no batch tools. `target_id` is the canonical `contradicts` edge ID.
@@ -944,7 +953,7 @@ pairs, withdraw claims or write nodes or edges.
 ### Contradiction pair reopening reviewer
 
 A rejected or audit-only pair is reviewed again only after the separate
-`contradiction-reopening-reviewer` (schema 65 / policy v13) records a reopening.
+`contradiction-reopening-reviewer` (schema 66 / policy v13) records a reopening.
 Its exact tools are `get_contradiction_reopening_review` and
 `apply_reviewed_contradiction_reopening`; it has no batch tools. `target_id` is
 the terminal contradiction proposal ID, `operation` is `reopen`, and 1–32

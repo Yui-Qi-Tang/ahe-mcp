@@ -1,0 +1,1 @@
+DROP INDEX proposal_occurrences_statement_identifier_subword_search_idx;

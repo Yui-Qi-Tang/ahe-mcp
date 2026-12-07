@@ -64,12 +64,22 @@ func searchProposalRecordsPage(ctx context.Context, db sqlDB, input ProposalSear
 			len(matches) > input.Limit,
 		)}
 		result.Matches, result.Execution.Truncated = boundProposalSearchMatches(matches, input.Limit)
+		// The identifier route runs every time, in the same snapshot. It reports apart from
+		// the exact result, which keeps its own count, truncation and completion reason.
+		var identifierAttempt EvidenceQueryAttempt
+		result.IdentifierCandidates, identifierAttempt, err = searchIdentifierSubwordCandidates(ctx, tx, input)
+		if err != nil {
+			return err
+		}
+		result.Execution.Attempts = append(result.Execution.Attempts, identifierAttempt)
 		result.Execution.QueryCount = len(result.Execution.Attempts)
 		result.Execution.CandidateCount = len(result.Matches)
 		result.Execution.SearchCompleteWithinSurface = !result.Execution.Truncated
 		result.Execution.CompletionReason = EvidenceQueryCompletionBoundedNoMatch
 		if len(result.Matches) > 0 {
 			result.Execution.CompletionReason = EvidenceQueryCompletionExactCandidates
+		} else if len(result.IdentifierCandidates.Candidates) > 0 {
+			result.Execution.CompletionReason = EvidenceQueryCompletionIdentifierSubwordCandidates
 		}
 		return nil
 	})

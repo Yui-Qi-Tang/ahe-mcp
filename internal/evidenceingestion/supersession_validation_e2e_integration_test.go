@@ -380,7 +380,7 @@ func validationE2EPoolWithTimeout(t *testing.T, timeout time.Duration) (context.
 	if err != nil {
 		t.Fatalf("migrations.VerifyCurrent() error = %v", err)
 	}
-	if status.AppliedMigrations != 65 || status.LatestMigration != "000065_initial_lineage_registration_v2.up.sql" {
+	if status.AppliedMigrations != 66 || status.LatestMigration != "000066_identifier_subword_search.up.sql" {
 		t.Fatalf("verified migration status = %+v", status)
 	}
 	return ctx, pool

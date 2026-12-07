@@ -228,6 +228,12 @@ func sourceClaimRoleCounts(t *testing.T, ctx context.Context, pool *pgxpool.Pool
 
 func sourceClaimRoleTestPools(t *testing.T) (context.Context, map[Profile]*pgxpool.Pool) {
 	t.Helper()
+	return roleTestPoolsFor(t, []Profile{ProfileQuery, ProfileIntake, ProfileSourceClaimReviewer})
+}
+
+// roleTestPoolsFor provisions one restricted runtime pool per profile in a private schema.
+func roleTestPoolsFor(t *testing.T, profiles []Profile) (context.Context, map[Profile]*pgxpool.Pool) {
+	t.Helper()
 	databaseURL := os.Getenv("AHE_DBROLE_ACCEPTANCE_DATABASE_DSN")
 	if databaseURL == "" {
 		t.Skip("AHE_DBROLE_ACCEPTANCE_DATABASE_DSN is not set")
@@ -284,7 +290,7 @@ func sourceClaimRoleTestPools(t *testing.T) (context.Context, map[Profile]*pgxpo
 		t.Fatalf("apply native reviewer migrations: %v", err)
 	}
 	pools := make(map[Profile]*pgxpool.Pool)
-	for i, profile := range []Profile{ProfileQuery, ProfileIntake, ProfileSourceClaimReviewer} {
+	for i, profile := range profiles {
 		roleSuffix := string(rune('a'+i)) + "_" + suffix
 		group, login := "ahe_review_group_"+roleSuffix, "ahe_review_login_"+roleSuffix
 		groupID, loginID := pgx.Identifier{group}.Sanitize(), pgx.Identifier{login}.Sanitize()

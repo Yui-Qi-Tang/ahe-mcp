@@ -1,6 +1,6 @@
 # Initial lineage registration
 
-Development contract: schema 65, database role policy v13. This Product port
+Development contract: schema 66, database role policy v13. This Product port
 retains AHE Core's `core-initial-lineage-registration/v1` and joint closure
 contracts and adds `core-initial-lineage-registration/v2` (migration 65). It adds a separately provisioned MCP capability; Core's migration
 number and runtime profiles are not Product deployment instructions.

@@ -12,6 +12,7 @@ import (
 
 func rollbackInitialRegistrationV2ForTest(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 	t.Helper()
+	rollbackIdentifierSubwordForTest(t, ctx, pool)
 	down, err := os.ReadFile("000065_initial_lineage_registration_v2.down.sql")
 	if err != nil {
 		t.Fatal(err)
