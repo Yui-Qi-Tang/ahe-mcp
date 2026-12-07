@@ -9,7 +9,8 @@ review decision or an operational migration.
 
 - `withdraw` prevents new current use of one admitted source/derived claim;
   `restore` clears that withdrawal alone. Neither decides truth. Optional
-  independently admitted correction IDs are navigation, not replacement edges.
+  independently admitted correction IDs are navigation, not replacement edges; see the
+  [removed-subject example](../../docs/CURRENT_USE_GUIDANCE.md#withdrawing-a-claim-whose-subject-was-later-removed).
 - An explicit reviewed contradiction pair blocks current use while the other
   endpoint is explicitly current and not withdrawn. A blocked peer cannot make
   its own conflict disappear. Components do not imply additional pairs.
