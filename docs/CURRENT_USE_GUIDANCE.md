@@ -94,17 +94,22 @@ identity migration or duplicate-retirement operation in fresh-v2. Repository
 code and derived endpoints are outside this replacement flow. See
 [installation and stable slots](../INSTALL.md#supersession-reviewer).
 
-## Unchanged singleton initial registration
+## Initial registration (singleton and new slot)
 
 When a repeated source occurrence resolves to the same canonical C, fresh-v2
 rejects self-targeting. Schema 60 offers independently approved
 `get_initial_lineage_registration_review` →
 `apply_reviewed_initial_lineage_registration` through a separately provisioned
-`initial-lineage-reviewer`. It requires exactly one admitted external source
-claim in the source object, no prior membership, an unused stable lineage and a
-persisted observation of C's original snapshot/view. No fake revision is needed.
-This grants first membership, keeps the v2 head and derived parent IDs, and leaves
-the repeated occurrence pending. It does not prove provider recontact/freshness.
+`initial-lineage-reviewer`. It requires an unclassified C, no prior membership,
+an unused stable lineage and a persisted observation of C's original
+snapshot/view. No fake revision is needed. When C is the only admitted claim of
+its object the review is v1; when the object has other admitted claims (schema
+65, issue #38) the system returns a v2 review listing every sibling and the
+reviewer judges whether C belongs in a new slot. v2 replaces nothing and does
+not check compatibility; a new version of an existing slot uses fresh-v2. Either
+version grants first membership, keeps the v2 head and derived parent IDs, and
+leaves the repeated occurrence pending. It does not prove provider
+recontact/freshness.
 
 Query returns legacy `projection` when the store-wide registration catalog is
 empty; otherwise it returns versioned `joint_projection`. A complete joint
@@ -133,8 +138,8 @@ Do not set completeness flags yourself or assume another retry will repair data.
 | --- | --- | --- |
 | `historical_derivation` | Permanently restricted to historical use; excluded. | Inspect the original historical review and required ancestry. No current promotion API exists; restore, registration or new source checks do not remove this class. |
 | `unknown_derivation_use_class` | Derivation classification is unknown; blocked. | Diagnose native authority; do not default it to ordinary. |
-| `unclassified_currentness` | No recognized currentness for this record; blocked. | For an external source claim, use only a route whose prerequisites hold: [fresh-v2](#fresh-v2-prerequisites-and-limits) creates a replacement C2; reassess C2, while the old target remains superseded. [Initial registration](#unchanged-singleton-initial-registration) retains the singleton unchanged C; reassess that same C, with no replacement node. Neither route guarantees eligibility without the complete policy checks. Without an eligible reviewed route, stop current use. For other kinds, diagnose the record; do not relabel it to fit these flows. |
-| `incomplete_currentness` | Currentness coverage is incomplete; blocked. | Read the observed lineage with `get_canonical_supersession_currentness`. If its limitation identifies unclassified source-object claims, inspect each and use fresh-v2 only for justified replacements in their own reviewed scopes. Stop if any required assignment cannot be established. Never assert closure from a partial view. |
+| `unclassified_currentness` | No recognized currentness for this record; blocked. | For an external source claim, use only a route whose prerequisites hold: [fresh-v2](#fresh-v2-prerequisites-and-limits) creates a replacement C2; reassess C2, while the old target remains superseded. [Initial registration](#initial-registration-singleton-and-new-slot) retains the unchanged C, as the singleton or as a new slot beside admitted siblings; reassess that same C, with no replacement node. Neither route guarantees eligibility without the complete policy checks. Without an eligible reviewed route, stop current use. For other kinds, diagnose the record; do not relabel it to fit these flows. |
+| `incomplete_currentness` | Currentness coverage is incomplete; blocked. | Read the observed lineage with `get_canonical_supersession_currentness`. If its limitation identifies unclassified source-object claims, inspect each and use fresh-v2 only for justified replacements in their own reviewed scopes, or initial registration (v2) to place one unclassified claim in an unused new slot. Stop if any required assignment cannot be established. Never assert closure from a partial view. |
 | `unresolved_lineage_currentness` | A lineage exists but lacks a current status or usable witness; blocked. | Inspect closure, frontier and witness. An ambiguous frontier may be resolved by a genuine reviewed fresh replacement of its complete semantic target set, subject to fresh-v2. Missing/inconsistent authority needs diagnosis. Closure alone is insufficient when multiple frontier nodes remain. |
 | `currentness_without_lineage` | A non-unknown currentness status has no lineage coordinate; blocked. | Diagnose projection and retained authority. No public field setter repairs this condition; do not invent a lineage key or use temporal status as a workaround. |
 | `superseded` | This predecessor is excluded by reviewed lineage history. | Stable for the old record under the current contract. Inspect the frontier and independently assess a supported replacement. No unsupersede operation exists here; withdrawing a replacement does not revive the old record. |
@@ -174,7 +179,7 @@ the relevant earlier events and cover their criteria.
 
 | Returned limitation or state | Interpretation and next step |
 | --- | --- |
-| `one or more admitted external source_claim records for this source object have no reviewed lineage assignment` | The source-object manifest prevents closure. Inspect the unclassified claims and the fresh-v2 prerequisites above. Multi-claim assignment requires justified reviewed replacement; the singleton initial-registration route does not cover admitted siblings. If any claim cannot be classified through an eligible flow, report the gap and stop dependent current use. |
+| `one or more admitted external source_claim records for this source object have no reviewed lineage assignment` | The source-object manifest prevents closure. Inspect the unclassified claims and the fresh-v2 prerequisites above. Each unclassified claim needs its own reviewed route: justified fresh-v2 replacement, or initial registration into an unused slot (v2 review, one claim per review). Registering one claim does not classify the others. If any claim cannot be classified through an eligible flow, report the gap and stop dependent current use. |
 | `currentness is limited to this exact admitted PostgreSQL snapshot; it does not prove provider freshness or global truth` | An enduring scope boundary, not a defect the writer can remove. Obtain separately authorized provider observations when external freshness matters; never report lineage currentness as a freshness/truth check. |
 | `closure_available=false` or an unknown/ambiguous frontier | Do not choose a current winner. Read the limitation, coverage and frontier; follow the applicable currentness row above. An otherwise valid graph may still lack closure or a unique frontier. |
 

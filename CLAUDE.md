@@ -190,8 +190,12 @@ fresh-use gate to that replay or generalize this exception to other governance A
 A separately provisioned `initial-lineage-reviewer` exposes
 `get_initial_lineage_registration_review` and
 `apply_reviewed_initial_lineage_registration`. Only an exact independently
-approved singleton/unclassified original external claim can gain first
-membership; retain the complete review and unchanged subject. The launcher binds
+approved unclassified original external claim can gain first
+membership: `core-initial-lineage-registration/v1` when it is the object's only
+admitted claim, `core-initial-lineage-registration/v2` (a new slot that replaces
+nothing and does not judge compatibility with the other claims) when the object
+has others; a new version of an existing slot uses `get_supersession_review`.
+Retain the complete review and unchanged subject. The launcher binds
 reviewer. Registration preserves the original admission and v2 head; historical
 retry is not present clearance. Read currentness and reassess all bases. See
 [the native contract](docs/INITIAL_LINEAGE_REGISTRATION.md). Never reuse source

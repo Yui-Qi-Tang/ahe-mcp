@@ -46,14 +46,48 @@ type InitialRegistrationObservation struct {
 	SavedHash   string    `json:"saved_hash"`
 }
 
+// InitialRegistrationObjectClaim shows one other admitted claim of the source
+// object that a v2 registration sits beside. The statement and revision are read
+// from the claim's own stored evidence; the classification is bound by the
+// binding's object manifest hash, which covers the whole claim list.
+type InitialRegistrationObjectClaim struct {
+	ClaimID          string `json:"claim_id"`
+	Statement        string `json:"statement"`
+	ExternalRevision string `json:"external_revision"`
+	Classification   string `json:"classification"`
+	LineageKey       string `json:"lineage_key,omitempty"`
+	SlotKind         string `json:"slot_kind,omitempty"`
+	SlotID           string `json:"slot_id,omitempty"`
+	Superseded       bool   `json:"superseded"`
+}
+
+// Classification values of InitialRegistrationObjectClaim.
+const (
+	registrationClaimUnclassified = "unclassified"
+	registrationClaimInSlot       = "slot"
+)
+
 // InitialLineageRegistrationReview displays the precise first-membership effect.
+// ContractVersion and ObjectClaims are set only for a v2 review, so a v1 review
+// keeps its exact earlier bytes.
 type InitialLineageRegistrationReview struct {
-	Request     InitialLineageRegistrationRequest              `json:"request"`
-	Subject     string                                         `json:"subject"`
-	Binding     evidencesupersession.RegistrationReviewBinding `json:"binding"`
-	Grounding   InitialRegistrationGrounding                   `json:"grounding"`
-	Observation InitialRegistrationObservation                 `json:"observation"`
-	Limitations string                                         `json:"limitations"`
+	Request         InitialLineageRegistrationRequest              `json:"request"`
+	Subject         string                                         `json:"subject"`
+	ContractVersion string                                         `json:"contract_version,omitempty"`
+	Binding         evidencesupersession.RegistrationReviewBinding `json:"binding"`
+	Grounding       InitialRegistrationGrounding                   `json:"grounding"`
+	Observation     InitialRegistrationObservation                 `json:"observation"`
+	ObjectClaims    []InitialRegistrationObjectClaim               `json:"object_claims,omitempty"`
+	Limitations     string                                         `json:"limitations"`
+}
+
+// registrationContract is the contract the system selected when it built the
+// review; the caller never chooses it.
+func (r InitialLineageRegistrationReview) registrationContract() string {
+	if r.ContractVersion == "" {
+		return evidencesupersession.InitialRegistrationContractV1
+	}
+	return r.ContractVersion
 }
 
 // InitialLineageRegistrationDecision is an independently authorized exact approval.
@@ -127,19 +161,29 @@ func loadInitialLineageRegistrationReview(ctx context.Context, tx sqlTx, req Ini
 			return out, fmt.Errorf("registration v1 requires one source view")
 		}
 	}
-	var exists bool
-	if err := tx.queryRow(ctx, `SELECT EXISTS(SELECT 1 FROM canonical_supersession_members WHERE canonical_node_id=$1) OR EXISTS(SELECT 1 FROM canonical_supersession_lineages WHERE lineage_key=$2)`, req.ClaimID, key).Scan(&exists); err != nil {
+	var exists, slotUsed bool
+	if err := tx.queryRow(ctx, `SELECT EXISTS(SELECT 1 FROM canonical_supersession_members WHERE canonical_node_id=$1), EXISTS(SELECT 1 FROM canonical_supersession_lineages WHERE lineage_key=$2)`, req.ClaimID, key).Scan(&exists, &slotUsed); err != nil {
 		return out, err
 	}
-	if exists {
-		return out, fmt.Errorf("initial registration requires unclassified claim and fresh lineage")
+	switch {
+	case exists:
+		return out, fmt.Errorf("initial registration requires unclassified claim and fresh lineage: this claim already belongs to a lineage; registration only places an unclassified claim, and a later version of it goes through the fresh-v2 supersession review")
+	case slotUsed:
+		return out, fmt.Errorf("initial registration requires unclassified claim and fresh lineage: slot %s/%s of this source object is already used by lineage %s; if this sentence is a new version of that slot, use the fresh-v2 supersession review (get_supersession_review), otherwise choose an unused slot", req.Basis.SlotKind, req.Basis.SlotID, key)
 	}
 	claims, err := loadCanonicalSupersessionObjectClaims(ctx, tx, req.Basis, evidencesupersession.MaxClosureObjectClaims)
 	if err != nil {
 		return out, err
 	}
-	if len(claims) != 1 || claims[0].NodeID != req.ClaimID || claims[0].LineageKey != "" {
-		return out, fmt.Errorf("initial registration requires complete singleton unclassified object manifest")
+	contract := evidencesupersession.InitialRegistrationContractV1
+	var objectClaims []InitialRegistrationObjectClaim
+	if len(claims) == 1 {
+		if claims[0].NodeID != req.ClaimID || claims[0].LineageKey != "" {
+			return out, fmt.Errorf("initial registration requires complete singleton unclassified object manifest")
+		}
+	} else {
+		contract = evidencesupersession.InitialRegistrationContractV2
+		evidencesupersession.SortObjectClaims(claims)
 	}
 	var storeID string
 	var governanceRevision int64
@@ -212,19 +256,71 @@ func loadInitialLineageRegistrationReview(ctx context.Context, tx sqlTx, req Ini
 		id := head.HeadEventID
 		anchor.HeadEventID = &id
 	}
-	manifest, err := evidencesupersession.RegistrationCreationManifestHash(req.Basis, req.ClaimID)
-	if err != nil {
+	var manifest string
+	if contract == evidencesupersession.InitialRegistrationContractV2 {
+		if manifest, err = evidencesupersession.RegistrationObjectManifestHash(req.Basis, req.ClaimID, claims); err != nil {
+			return out, fmt.Errorf("initial registration object manifest: %w", err)
+		}
+		if objectClaims, err = loadRegistrationObjectClaims(ctx, tx, claims, req.ClaimID); err != nil {
+			return out, err
+		}
+	} else if manifest, err = evidencesupersession.RegistrationCreationManifestHash(req.Basis, req.ClaimID); err != nil {
 		return out, err
 	}
 	binding := evidencesupersession.RegistrationReviewBinding{StoreID: storeID, ClaimID: req.ClaimID, OriginalAdmissionID: admissionID, OriginalOccurrenceID: node.OriginProposalOccurrenceID,
 		SnapshotID: p.SourceSnapshotID, ViewID: p.ExtractionViewID, GroundingHash: governanceDigest("sha256:", raw), ObservationReceiptID: req.ObservationReceiptID, ObservationHash: observation.SavedHash,
 		Basis: req.Basis, LineageKey: key, Anchor: anchor, CreationObjectManifestHash: manifest, GovernanceDigest: digest}
-	subject, err := binding.SubjectID()
+	subject, err := binding.SubjectIDFor(contract)
 	if err != nil {
 		return out, err
 	}
-	return InitialLineageRegistrationReview{Request: req, Subject: subject, Binding: binding, Grounding: grounding, Observation: observation,
-		Limitations: "The independent reviewer must establish a new observation from collector materials; receipt IDs or timestamps alone do not establish recontact. Independent approval grants first lineage membership and may make this claim current and change existing derived eligibility after full reassessment. Claim/source/admission remain unchanged. Receipt timestamps do not prove provider freshness. Withdrawal does not undo membership. No relocation or deregistration in v1."}, nil
+	if contract == evidencesupersession.InitialRegistrationContractV1 {
+		return InitialLineageRegistrationReview{Request: req, Subject: subject, Binding: binding, Grounding: grounding, Observation: observation,
+			Limitations: "The independent reviewer must establish a new observation from collector materials; receipt IDs or timestamps alone do not establish recontact. Independent approval grants first lineage membership and may make this claim current and change existing derived eligibility after full reassessment. Claim/source/admission remain unchanged. Receipt timestamps do not prove provider freshness. Withdrawal does not undo membership. No relocation or deregistration in v1."}, nil
+	}
+	out = InitialLineageRegistrationReview{Request: req, Subject: subject, ContractVersion: contract, Binding: binding, Grounding: grounding, Observation: observation, ObjectClaims: objectClaims,
+		Limitations: "This registration puts the sentence into a new slot of a source object that already has other admitted claims, listed in object_claims. It replaces no existing sentence and changes no other claim's slot, admission or supersession state. If the sentence is really a new version of an existing slot, do not use this review: use the fresh-v2 supersession review (get_supersession_review). A slot name is a label chosen by the reviewer, not proof that the sentence belongs there, and AHE does not check whether the sentence is compatible with or contradicts the other sentences. Other unclassified claims of this object may remain; until each is classified or retired the object stays incomplete and its claims stay unusable. " + "The independent reviewer must establish a new observation from collector materials; receipt IDs or timestamps alone do not establish recontact. Independent approval grants first lineage membership and may make this claim current and change existing derived eligibility after full reassessment. Claim/source/admission remain unchanged. Receipt timestamps do not prove provider freshness. Withdrawal does not undo membership. No relocation or deregistration in this version."}
+	raw, err = json.Marshal(out)
+	if err != nil {
+		return InitialLineageRegistrationReview{}, err
+	}
+	if len(raw) > endpointReviewMaxBytes {
+		return InitialLineageRegistrationReview{}, fmt.Errorf("initial registration review for this object exceeds one MiB with %d other admitted claims: every other claim must be shown to the reviewer, so this object cannot be registered with the current display limit; AHE does not shorten the list", len(objectClaims))
+	}
+	return out, nil
+}
+
+// loadRegistrationObjectClaims reads every other admitted claim of the object
+// with its stored statement, external revision, slot and superseded state. The
+// list is bounded by the review size cap while it is read, never truncated.
+func loadRegistrationObjectClaims(ctx context.Context, tx sqlTx, claims []evidencesupersession.ObjectClaimClassification, target string) ([]InitialRegistrationObjectClaim, error) {
+	var out []InitialRegistrationObjectClaim
+	size := 0
+	for _, c := range claims {
+		if c.NodeID == target {
+			continue
+		}
+		item := InitialRegistrationObjectClaim{ClaimID: c.NodeID, Classification: registrationClaimUnclassified, LineageKey: c.LineageKey}
+		if err := tx.queryRow(ctx, `SELECT n.payload->>'claim', COALESCE(ss.origin_metadata->>'external_revision',''),
+			EXISTS(SELECT 1 FROM canonical_graph_edges e WHERE e.relation='supersedes' AND e.to_node_id=n.canonical_node_id)
+			FROM canonical_graph_nodes n JOIN proposal_occurrences po ON po.proposal_occurrence_id=n.origin_proposal_occurrence_id
+			JOIN extraction_attempts ea USING(extraction_attempt_id) JOIN extraction_runs er USING(extraction_run_id) JOIN source_snapshots ss USING(source_snapshot_id)
+			WHERE n.canonical_node_id=$1`, c.NodeID).Scan(&item.Statement, &item.ExternalRevision, &item.Superseded); err != nil {
+			return nil, fmt.Errorf("reading object claim %s: %w", c.NodeID, err)
+		}
+		if c.LineageKey != "" {
+			item.Classification = registrationClaimInSlot
+			if err := tx.queryRow(ctx, `SELECT slot_kind,slot_id FROM canonical_supersession_lineages WHERE lineage_key=$1`, c.LineageKey).Scan(&item.SlotKind, &item.SlotID); err != nil {
+				return nil, fmt.Errorf("reading lineage of object claim %s: %w", c.NodeID, err)
+			}
+		}
+		size += len(item.Statement) + len(item.ClaimID) + len(item.ExternalRevision) + len(item.LineageKey) + 200
+		if size > endpointReviewMaxBytes {
+			return nil, fmt.Errorf("initial registration review for this object exceeds one MiB: every other admitted claim must be shown to the reviewer, so this object cannot be registered with the current display limit; AHE does not shorten the list")
+		}
+		out = append(out, item)
+	}
+	return out, nil
 }
 
 // ApplyInitialLineageRegistration writes only an independent registration
@@ -266,7 +362,7 @@ func ApplyInitialLineageRegistration(ctx context.Context, pool *pgxpool.Pool, in
 			if review.Subject != in.ExpectedSubject {
 				return fmt.Errorf("initial registration review changed; obtain a new exact review")
 			}
-			payload := evidencesupersession.InitialRegistrationPayload{ContractVersion: evidencesupersession.InitialRegistrationContractV1, Binding: review.Binding, ReviewSubjectID: review.Subject, RequestID: in.RequestID, Reviewer: in.ReviewerID, Reason: in.Reason}
+			payload := evidencesupersession.InitialRegistrationPayload{ContractVersion: review.registrationContract(), Binding: review.Binding, ReviewSubjectID: review.Subject, RequestID: in.RequestID, Reviewer: in.ReviewerID, Reason: in.Reason}
 			id, err := payload.ID()
 			if err != nil {
 				return err
@@ -310,7 +406,11 @@ func readInitialLineageRegistration(ctx context.Context, tx sqlTx, requestID str
 		return out, err
 	}
 	p := out.Record.Payload
-	if out.Record.ID != want || p.RequestID != requestID || p.Binding.ClaimID != claim || p.Binding.LineageKey != lineage || p.ReviewSubjectID != governanceDigest("initial-lineage-review:v1:sha256:", []byte(binding)) || p.Binding.GroundingHash != governanceDigest("sha256:", []byte(grounding)) {
+	subjectPrefix, err := evidencesupersession.RegistrationSubjectPrefix(p.ContractVersion)
+	if err != nil {
+		return out, err
+	}
+	if out.Record.ID != want || p.RequestID != requestID || p.Binding.ClaimID != claim || p.Binding.LineageKey != lineage || p.ReviewSubjectID != governanceDigest(subjectPrefix+"sha256:", []byte(binding)) || p.Binding.GroundingHash != governanceDigest("sha256:", []byte(grounding)) {
 		return out, fmt.Errorf("initial registration authority mirror mismatch")
 	}
 	var bound struct {

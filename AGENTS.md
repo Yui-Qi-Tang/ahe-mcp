@@ -15,7 +15,7 @@
 | Answer with existing AHE evidence, trace support or inspect state | [.agents/skills/ahe-evidence-query/SKILL.md](.agents/skills/ahe-evidence-query/SKILL.md) |
 | Collect external provider objects and prepare/apply exact source review | [.agents/skills/ahe-evidence-intake/SKILL.md](.agents/skills/ahe-evidence-intake/SKILL.md) |
 | Review independent relations or evidence endpoints | `CLAUDE.md`, then the relevant section of the shared intake workflow |
-| Review first lineage membership for an unchanged singleton claim | `CLAUDE.md`, then [initial registration](docs/INITIAL_LINEAGE_REGISTRATION.md) and the shared intake workflow |
+| Review first lineage membership for an unchanged unclassified claim (v1 or v2 contract) | `CLAUDE.md`, then [initial registration](docs/INITIAL_LINEAGE_REGISTRATION.md) and the shared intake workflow |
 | Design, run or report a controlled experiment | [Experiment protocol](.claude/skills/ahe-evidence-query/references/experiments.md) |
 
 Discover the live MCP tools and input schemas before calling them. Standard

@@ -2,6 +2,9 @@ package migrations
 
 const initialRegistrationMigration = "000060_initial_lineage_registration.up.sql"
 
+// initialRegistrationV2Migration replaces the registration trigger function with one that handles both contract versions.
+const initialRegistrationV2Migration = "000065_initial_lineage_registration_v2.up.sql"
+
 func init() {
 	for _, f := range []requiredFixedCoreFunction{
 		{Name: "canonical_supersession_assert_member", Arguments: "text", Result: "void", RequirePublicExecuteRevoked: true},
@@ -40,13 +43,14 @@ func init() {
 	for _, t := range []requiredFixedCoreTrigger{
 		{Name: "canonical_initial_registration_immutable_rows", Function: "external_record_immutable", TriggerType: 27},
 		{Name: "canonical_initial_registration_immutable_table", Function: "external_record_immutable", TriggerType: 34},
-		{Name: "canonical_initial_registration_apply", Function: "canonical_initial_lineage_registration_apply_v1", TriggerType: 7},
 		{Name: "evidence_governance_touch", Function: "evidence_governance_touch_v1", TriggerType: 4},
 	} {
 		t.Migration = initialRegistrationMigration
 		t.Table = table
 		requiredFixedCoreTriggers = append(requiredFixedCoreTriggers, t)
 	}
+	requiredFixedCoreFunctions = append(requiredFixedCoreFunctions, requiredFixedCoreFunction{Migration: initialRegistrationV2Migration, Name: "canonical_initial_lineage_registration_apply_v2", Result: "trigger", SecurityDefiner: true, Config: []string{"search_path=pg_catalog", "row_security=off"}, RequirePublicExecuteRevoked: true})
+	requiredFixedCoreTriggers = append(requiredFixedCoreTriggers, requiredFixedCoreTrigger{Migration: initialRegistrationV2Migration, Table: table, Name: "canonical_initial_registration_apply", Function: "canonical_initial_lineage_registration_apply_v2", TriggerType: 7})
 	for _, name := range []string{"event_id", "request_id", "claim_id", "lineage_key", "body", "binding_body", "grounding_body"} {
 		requiredFixedCoreColumns = append(requiredFixedCoreColumns, requiredFixedCoreColumn{Migration: initialRegistrationMigration, Table: table, Name: name, DataType: "text", NotNull: true})
 	}

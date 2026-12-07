@@ -1,0 +1,1074 @@
+{
+ "v1_review": {
+  "request": {
+   "claim_id": "canon-node:ac8b09aa89c2a2b6",
+   "observation_receipt_id": "obs-golden-single-d-3",
+   "basis": {
+    "source_system": "jira",
+    "source_namespace": "acme/eng",
+    "object_type": "issue",
+    "object_id": "golden-single",
+    "slot_kind": "field",
+    "slot_id": "retry"
+   }
+  },
+  "subject": "initial-lineage-review:v1:sha256:79f12e08160e0422404f80dd5bf73e07c967a7cd8313f03caf5d8c524d35b766",
+  "binding": {
+   "store_id": "store:golden-fixed",
+   "claim_id": "canon-node:ac8b09aa89c2a2b6",
+   "original_admission_id": "adm:9884390f2f7d11b64d1a84c2e75ffe22fd86e5826d441669655001583dbb8dfc",
+   "original_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+   "snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+   "view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+   "grounding_hash": "sha256:95a50ed2c8a787ca992180001c865487f907fd3b54a7f37e4757308d78ad7272",
+   "observation_receipt_id": "obs-golden-single-d-3",
+   "observation_hash": "sha256:187076974ac8a192ade32d978fc27406ee8b5a254a5f9395a679e3c2fccd64bf",
+   "lineage_basis": {
+    "source_system": "jira",
+    "source_namespace": "acme/eng",
+    "object_type": "issue",
+    "object_id": "golden-single",
+    "slot_kind": "field",
+    "slot_id": "retry"
+   },
+   "lineage_key": "lineage:v1:sha256:8696e685c116713127bbf4ba0b0904a67c67fc6acbcf74512eee2eb2ec0538ca",
+   "supersession_anchor": {
+    "chain_key": "canonical-supersession/v1",
+    "revision": 0,
+    "head_event_id": null
+   },
+   "creation_object_manifest_hash": "object-claim-manifest:v1:sha256:fde03607d9b57fb67f1b25893bb5e140cfe971d674101d6d2ab83a67db2a7248",
+   "governance_digest": "sha256:08c0df1bc1da211ed561c1d33590871732f6be8a62e70b0f660a06cb7433446e"
+  },
+  "grounding": {
+   "related_governance": {
+    "store_id": "store:golden-fixed",
+    "revision": 19,
+    "withdrawal": [],
+    "source": {
+     "source_snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "content_hash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+     "provider_revision": "r1",
+     "declared_fidelity": "verbatim",
+     "declared_coverage": "full_document",
+     "assessment_revision": 0,
+     "assessments_complete": true,
+     "checks": []
+    }
+   },
+   "governance_revision": 19,
+   "node": {
+    "CanonicalID": "canon-node:ac8b09aa89c2a2b6",
+    "NodeKind": "source_claim",
+    "Payload": {
+     "id": "payload:6d625b5b1034b3c2",
+     "source_type": "external_document",
+     "title": "source claim",
+     "source": "external_document:extsrc:1e5f2d40687b9049871ebfad220ec35fd1ce480e13f627ba6fd0fc0b1789a60c@r1",
+     "span": "The maximum retry count is 3.",
+     "span_locator": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688#span:S1[0:29]",
+     "claim": "The maximum retry count is 3."
+    },
+    "Provenance": {
+     "id": "provenance:6d625b5b1034b3c2",
+     "origin_refs": [
+      "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+      "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+      "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688#span:S1[0:29]"
+     ],
+     "origin_group_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "producer": "sibling-integration-extractor",
+     "method": "proposal_admission",
+     "method_version": "v1",
+     "trace_ref": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7"
+    },
+    "Temporal": {
+     "id": "temporal:6d625b5b1034b3c2",
+     "status": "unknown"
+    },
+    "Integrity": {
+     "id": "integrity:81295bc96df1f97d",
+     "algorithm": "sha256",
+     "digest": "7dc9a04839eb75888d2cd495df38f9c1a93f241f1120bde704577a2837dd0d0f"
+    },
+    "OriginProposalOccurrenceID": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+    "OriginProposal": {
+     "ProposalOccurrenceID": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+     "ProposalLocalID": "X",
+     "ProposalFingerprint": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7",
+     "ProposalFingerprintVersion": "statement-v1",
+     "ProposalKind": "statement",
+     "StatementText": "The maximum retry count is 3.",
+     "AdmissionOutcome": "admitted",
+     "CanonicalRef": "canon-node:ac8b09aa89c2a2b6",
+     "SourceRefs": [
+      {
+       "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+       "span_id": "span:S1",
+       "start_byte": 0,
+       "end_byte": 29,
+       "quoted_text_hash": "sha256:8a520399ad84de131264c6cb13d7404294e0e5d9f09989b19c9c24b440550642",
+       "quoted_text": "The maximum retry count is 3."
+      }
+     ],
+     "CodeFact": null,
+     "CodeRelation": null,
+     "ExtractionAttemptID": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+     "ExtractionAttemptStatus": "succeeded",
+     "ExtractionRunID": "run:dad184b9be98f081e81ae26882088885a313b0be6dd2f08c2875d13d5a9b7399",
+     "ProducerSessionRef": "",
+     "ExtractorDefinitionID": "extractor:37a6c025289b388570cb623a0be0ab5bf8840bdfdd3f8abcaffa75b5201e14f6",
+     "ExtractorName": "sibling-integration-extractor",
+     "ExtractorVersion": "v1",
+     "ExtractorConfigHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+     "SourceBindingKind": "source_snapshot",
+     "ExtractionViewID": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+     "RendererName": "external-document-identity",
+     "RendererVersion": "v1",
+     "RenderedContentHash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+     "SourceSnapshotID": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "SourceSystem": "external_document",
+     "SourceID": "extsrc:1e5f2d40687b9049871ebfad220ec35fd1ce480e13f627ba6fd0fc0b1789a60c",
+     "SourceVersion": "r1",
+     "RawContentHash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+     "OriginMetadata": {
+      "external_content_fidelity": "verbatim",
+      "external_content_format": "text/markdown",
+      "external_coverage": "full_document",
+      "external_limitations_json": "[]",
+      "external_object_id": "golden-single",
+      "external_object_type": "issue",
+      "external_revision": "r1",
+      "external_source_created_at": "2026-08-22T01:00:00Z",
+      "external_source_location": "https://acme.example/jira/AHE-42",
+      "external_source_namespace": "acme/eng",
+      "external_source_schema": "external-source-envelope-v1",
+      "external_source_system": "jira",
+      "external_title": "External intake boundary",
+      "global_absence_inference_allowed": "false"
+     },
+     "RepositorySnapshot": null,
+     "SourceGeneration": null,
+     "SourceGenerationActive": false,
+     "RepositoryLifecycle": null
+    }
+   },
+   "source": {
+    "submission_receipt": {
+     "contract_version": "reviewable-ingestion/v1",
+     "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+     "request_id": "ext-golden-single-c-2",
+     "source_snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+     "extractor_definition_id": "extractor:37a6c025289b388570cb623a0be0ab5bf8840bdfdd3f8abcaffa75b5201e14f6",
+     "extraction_run_id": "run:dad184b9be98f081e81ae26882088885a313b0be6dd2f08c2875d13d5a9b7399",
+     "extraction_attempt_id": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+     "extraction_attempt_number": 1,
+     "extractor_output_hash": "sha256:d711d7764eaf06b283dc0159ae3894cf9ed25dee4c7416bebdaa433201fd3d85",
+     "proposal_batch_id": "batch:6e978ae7101afd9d6f96ac8592143091d38506ccdd977c761d123d9bd6516d3c",
+     "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+     "proposal_count": 1
+    },
+    "proposal_manifest": {
+     "contract_version": "reviewable-ingestion/v1",
+     "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+     "proposal_batch_id": "batch:6e978ae7101afd9d6f96ac8592143091d38506ccdd977c761d123d9bd6516d3c",
+     "extraction_attempt_id": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+     "extractor_output_hash": "sha256:d711d7764eaf06b283dc0159ae3894cf9ed25dee4c7416bebdaa433201fd3d85",
+     "proposal_set_hash": "sha256:aba3d105170a7b55d670336ec0d4acfa9760cc5ed32cfe91f42e8a5e69d0528c",
+     "proposal_count": 1,
+     "entries": [
+      {
+       "ordinal": 1,
+       "proposal_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+       "proposal_local_id": "X",
+       "proposal_fingerprint": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7",
+       "proposal_fingerprint_version": "statement-v1",
+       "proposal_kind": "statement"
+      }
+     ]
+    },
+    "review_package": {
+     "contract_version": "reviewable-ingestion/v1",
+     "review_package_id": "review-package:v1:sha256:283fd05917beb6bdce82e654cd5709e0f975dd0d873cc717adf8405f500edc15",
+     "review_template_id": "source-claim-review-card/v1",
+     "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+     "proposal_basis": {
+      "contract_version": "reviewable-ingestion/v1",
+      "proposal_basis_id": "proposal-basis:v1:sha256:efd36402ca301aaaf95065483afd2494c26f601c8fbde9307d4f271c649bb084",
+      "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+      "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+      "proposal_manifest_ordinal": 1,
+      "proposal_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+      "proposal_local_id": "X",
+      "proposal_fingerprint": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7",
+      "proposal_fingerprint_version": "statement-v1",
+      "proposal_kind": "statement",
+      "statement_text": "The maximum retry count is 3.",
+      "source_refs": [
+       {
+        "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+        "span_id": "span:S1",
+        "start_byte": 0,
+        "end_byte": 29,
+        "quoted_text_hash": "sha256:8a520399ad84de131264c6cb13d7404294e0e5d9f09989b19c9c24b440550642",
+        "quoted_text": "The maximum retry count is 3."
+       }
+      ],
+      "source_snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+      "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+      "source_system": "external_document",
+      "source_id": "extsrc:1e5f2d40687b9049871ebfad220ec35fd1ce480e13f627ba6fd0fc0b1789a60c",
+      "source_version": "r1",
+      "raw_content_hash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+      "renderer_name": "external-document-identity",
+      "renderer_version": "v1",
+      "rendered_content_hash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+      "origin_metadata_hash": "sha256:4ec351f8c2f11cb02afda4bd9189daef896f29d690ebf77fb743a1d2321acac6",
+      "source_title": "External intake boundary",
+      "source_location": "https://acme.example/jira/AHE-42",
+      "source_coverage": "full_document",
+      "source_limitations": [],
+      "extractor_definition_id": "extractor:37a6c025289b388570cb623a0be0ab5bf8840bdfdd3f8abcaffa75b5201e14f6",
+      "extraction_run_id": "run:dad184b9be98f081e81ae26882088885a313b0be6dd2f08c2875d13d5a9b7399",
+      "extraction_attempt_id": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+      "extractor_name": "sibling-integration-extractor",
+      "extractor_version": "v1",
+      "extractor_config_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "source_binding_kind": "source_snapshot"
+     },
+     "proposed_effect": "admit-source-backed-statement/v1",
+     "coverage": "One pending source-backed statement and every exact source span bound to it.",
+     "limitations": [
+      "The package does not prove that the proposed statement is true.",
+      "The package does not authenticate a reviewer or prove that a cooperating agent displayed it.",
+      "The package covers only the named immutable source snapshot and extraction view.",
+      "Relation, derivation, candidate, supersession, and repository-bound semantics are outside this contract."
+     ]
+    },
+    "exact_review_subject": {
+     "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+     "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+     "proposal_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+     "proposal_basis_id": "proposal-basis:v1:sha256:efd36402ca301aaaf95065483afd2494c26f601c8fbde9307d4f271c649bb084",
+     "review_package_id": "review-package:v1:sha256:283fd05917beb6bdce82e654cd5709e0f975dd0d873cc717adf8405f500edc15"
+    }
+   }
+  },
+  "observation": {
+   "request_id": "obs-golden-single-d-3",
+   "snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+   "view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+   "collector_id": "claude-code",
+   "connector_id": "atlassian-rovo",
+   "observed_at": "2026-12-07T08:00:00+08:00",
+   "received_at": "\u003cmasked\u003e",
+   "saved_hash": "sha256:187076974ac8a192ade32d978fc27406ee8b5a254a5f9395a679e3c2fccd64bf"
+  },
+  "limitations": "The independent reviewer must establish a new observation from collector materials; receipt IDs or timestamps alone do not establish recontact. Independent approval grants first lineage membership and may make this claim current and change existing derived eligibility after full reassessment. Claim/source/admission remain unchanged. Receipt timestamps do not prove provider freshness. Withdrawal does not undo membership. No relocation or deregistration in v1."
+ },
+ "v1_receipt": {
+  "record": {
+   "event_id": "initial-lineage-registration:v1:sha256:65b49ae3c693a9bfa2fa73a5f205d24a08348fa2cfe004b876b3e3149e37d4ef",
+   "payload": {
+    "contract_version": "core-initial-lineage-registration/v1",
+    "binding": {
+     "store_id": "store:golden-fixed",
+     "claim_id": "canon-node:ac8b09aa89c2a2b6",
+     "original_admission_id": "adm:9884390f2f7d11b64d1a84c2e75ffe22fd86e5826d441669655001583dbb8dfc",
+     "original_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+     "snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+     "grounding_hash": "sha256:95a50ed2c8a787ca992180001c865487f907fd3b54a7f37e4757308d78ad7272",
+     "observation_receipt_id": "obs-golden-single-d-3",
+     "observation_hash": "sha256:187076974ac8a192ade32d978fc27406ee8b5a254a5f9395a679e3c2fccd64bf",
+     "lineage_basis": {
+      "source_system": "jira",
+      "source_namespace": "acme/eng",
+      "object_type": "issue",
+      "object_id": "golden-single",
+      "slot_kind": "field",
+      "slot_id": "retry"
+     },
+     "lineage_key": "lineage:v1:sha256:8696e685c116713127bbf4ba0b0904a67c67fc6acbcf74512eee2eb2ec0538ca",
+     "supersession_anchor": {
+      "chain_key": "canonical-supersession/v1",
+      "revision": 0,
+      "head_event_id": null
+     },
+     "creation_object_manifest_hash": "object-claim-manifest:v1:sha256:fde03607d9b57fb67f1b25893bb5e140cfe971d674101d6d2ab83a67db2a7248",
+     "governance_digest": "sha256:08c0df1bc1da211ed561c1d33590871732f6be8a62e70b0f660a06cb7433446e"
+    },
+    "review_subject_id": "initial-lineage-review:v1:sha256:79f12e08160e0422404f80dd5bf73e07c967a7cd8313f03caf5d8c524d35b766",
+    "request_id": "golden-registration",
+    "reviewer": "TEST APPROVAL STUB",
+    "reason": "TEST APPROVAL STUB: first membership in a new slot"
+   }
+  },
+  "grounding": {
+   "related_governance": {
+    "store_id": "store:golden-fixed",
+    "revision": 19,
+    "withdrawal": [],
+    "source": {
+     "source_snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "content_hash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+     "provider_revision": "r1",
+     "declared_fidelity": "verbatim",
+     "declared_coverage": "full_document",
+     "assessment_revision": 0,
+     "assessments_complete": true,
+     "checks": []
+    }
+   },
+   "governance_revision": 19,
+   "node": {
+    "CanonicalID": "canon-node:ac8b09aa89c2a2b6",
+    "NodeKind": "source_claim",
+    "Payload": {
+     "id": "payload:6d625b5b1034b3c2",
+     "source_type": "external_document",
+     "title": "source claim",
+     "source": "external_document:extsrc:1e5f2d40687b9049871ebfad220ec35fd1ce480e13f627ba6fd0fc0b1789a60c@r1",
+     "span": "The maximum retry count is 3.",
+     "span_locator": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688#span:S1[0:29]",
+     "claim": "The maximum retry count is 3."
+    },
+    "Provenance": {
+     "id": "provenance:6d625b5b1034b3c2",
+     "origin_refs": [
+      "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+      "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+      "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688#span:S1[0:29]"
+     ],
+     "origin_group_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "producer": "sibling-integration-extractor",
+     "method": "proposal_admission",
+     "method_version": "v1",
+     "trace_ref": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7"
+    },
+    "Temporal": {
+     "id": "temporal:6d625b5b1034b3c2",
+     "status": "unknown"
+    },
+    "Integrity": {
+     "id": "integrity:81295bc96df1f97d",
+     "algorithm": "sha256",
+     "digest": "7dc9a04839eb75888d2cd495df38f9c1a93f241f1120bde704577a2837dd0d0f"
+    },
+    "OriginProposalOccurrenceID": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+    "OriginProposal": {
+     "ProposalOccurrenceID": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+     "ProposalLocalID": "X",
+     "ProposalFingerprint": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7",
+     "ProposalFingerprintVersion": "statement-v1",
+     "ProposalKind": "statement",
+     "StatementText": "The maximum retry count is 3.",
+     "AdmissionOutcome": "admitted",
+     "CanonicalRef": "canon-node:ac8b09aa89c2a2b6",
+     "SourceRefs": [
+      {
+       "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+       "span_id": "span:S1",
+       "start_byte": 0,
+       "end_byte": 29,
+       "quoted_text_hash": "sha256:8a520399ad84de131264c6cb13d7404294e0e5d9f09989b19c9c24b440550642",
+       "quoted_text": "The maximum retry count is 3."
+      }
+     ],
+     "CodeFact": null,
+     "CodeRelation": null,
+     "ExtractionAttemptID": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+     "ExtractionAttemptStatus": "succeeded",
+     "ExtractionRunID": "run:dad184b9be98f081e81ae26882088885a313b0be6dd2f08c2875d13d5a9b7399",
+     "ProducerSessionRef": "",
+     "ExtractorDefinitionID": "extractor:37a6c025289b388570cb623a0be0ab5bf8840bdfdd3f8abcaffa75b5201e14f6",
+     "ExtractorName": "sibling-integration-extractor",
+     "ExtractorVersion": "v1",
+     "ExtractorConfigHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+     "SourceBindingKind": "source_snapshot",
+     "ExtractionViewID": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+     "RendererName": "external-document-identity",
+     "RendererVersion": "v1",
+     "RenderedContentHash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+     "SourceSnapshotID": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "SourceSystem": "external_document",
+     "SourceID": "extsrc:1e5f2d40687b9049871ebfad220ec35fd1ce480e13f627ba6fd0fc0b1789a60c",
+     "SourceVersion": "r1",
+     "RawContentHash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+     "OriginMetadata": {
+      "external_content_fidelity": "verbatim",
+      "external_content_format": "text/markdown",
+      "external_coverage": "full_document",
+      "external_limitations_json": "[]",
+      "external_object_id": "golden-single",
+      "external_object_type": "issue",
+      "external_revision": "r1",
+      "external_source_created_at": "2026-08-22T01:00:00Z",
+      "external_source_location": "https://acme.example/jira/AHE-42",
+      "external_source_namespace": "acme/eng",
+      "external_source_schema": "external-source-envelope-v1",
+      "external_source_system": "jira",
+      "external_title": "External intake boundary",
+      "global_absence_inference_allowed": "false"
+     },
+     "RepositorySnapshot": null,
+     "SourceGeneration": null,
+     "SourceGenerationActive": false,
+     "RepositoryLifecycle": null
+    }
+   },
+   "source": {
+    "submission_receipt": {
+     "contract_version": "reviewable-ingestion/v1",
+     "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+     "request_id": "ext-golden-single-c-2",
+     "source_snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+     "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+     "extractor_definition_id": "extractor:37a6c025289b388570cb623a0be0ab5bf8840bdfdd3f8abcaffa75b5201e14f6",
+     "extraction_run_id": "run:dad184b9be98f081e81ae26882088885a313b0be6dd2f08c2875d13d5a9b7399",
+     "extraction_attempt_id": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+     "extraction_attempt_number": 1,
+     "extractor_output_hash": "sha256:d711d7764eaf06b283dc0159ae3894cf9ed25dee4c7416bebdaa433201fd3d85",
+     "proposal_batch_id": "batch:6e978ae7101afd9d6f96ac8592143091d38506ccdd977c761d123d9bd6516d3c",
+     "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+     "proposal_count": 1
+    },
+    "proposal_manifest": {
+     "contract_version": "reviewable-ingestion/v1",
+     "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+     "proposal_batch_id": "batch:6e978ae7101afd9d6f96ac8592143091d38506ccdd977c761d123d9bd6516d3c",
+     "extraction_attempt_id": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+     "extractor_output_hash": "sha256:d711d7764eaf06b283dc0159ae3894cf9ed25dee4c7416bebdaa433201fd3d85",
+     "proposal_set_hash": "sha256:aba3d105170a7b55d670336ec0d4acfa9760cc5ed32cfe91f42e8a5e69d0528c",
+     "proposal_count": 1,
+     "entries": [
+      {
+       "ordinal": 1,
+       "proposal_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+       "proposal_local_id": "X",
+       "proposal_fingerprint": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7",
+       "proposal_fingerprint_version": "statement-v1",
+       "proposal_kind": "statement"
+      }
+     ]
+    },
+    "review_package": {
+     "contract_version": "reviewable-ingestion/v1",
+     "review_package_id": "review-package:v1:sha256:283fd05917beb6bdce82e654cd5709e0f975dd0d873cc717adf8405f500edc15",
+     "review_template_id": "source-claim-review-card/v1",
+     "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+     "proposal_basis": {
+      "contract_version": "reviewable-ingestion/v1",
+      "proposal_basis_id": "proposal-basis:v1:sha256:efd36402ca301aaaf95065483afd2494c26f601c8fbde9307d4f271c649bb084",
+      "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+      "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+      "proposal_manifest_ordinal": 1,
+      "proposal_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+      "proposal_local_id": "X",
+      "proposal_fingerprint": "fp:8d0dec8b3efe5387616751c2d4400a450e1fdb0d8fd58a0c1056cad7d94114b7",
+      "proposal_fingerprint_version": "statement-v1",
+      "proposal_kind": "statement",
+      "statement_text": "The maximum retry count is 3.",
+      "source_refs": [
+       {
+        "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+        "span_id": "span:S1",
+        "start_byte": 0,
+        "end_byte": 29,
+        "quoted_text_hash": "sha256:8a520399ad84de131264c6cb13d7404294e0e5d9f09989b19c9c24b440550642",
+        "quoted_text": "The maximum retry count is 3."
+       }
+      ],
+      "source_snapshot_id": "srcsnap:b72c59f8e8fb3479c98a4d5df26b4d10a9c3c663c71e6c5af2bb5a8c21205d35",
+      "extraction_view_id": "view:6794b50a99520a0c28a5c56d440f6d2e8db282322a596a4a4d25ac6043b94688",
+      "source_system": "external_document",
+      "source_id": "extsrc:1e5f2d40687b9049871ebfad220ec35fd1ce480e13f627ba6fd0fc0b1789a60c",
+      "source_version": "r1",
+      "raw_content_hash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+      "renderer_name": "external-document-identity",
+      "renderer_version": "v1",
+      "rendered_content_hash": "sha256:b298b37c001e5ff7fdf990e5ffee8fa2e318047971d777d4cae4222e15b9a986",
+      "origin_metadata_hash": "sha256:4ec351f8c2f11cb02afda4bd9189daef896f29d690ebf77fb743a1d2321acac6",
+      "source_title": "External intake boundary",
+      "source_location": "https://acme.example/jira/AHE-42",
+      "source_coverage": "full_document",
+      "source_limitations": [],
+      "extractor_definition_id": "extractor:37a6c025289b388570cb623a0be0ab5bf8840bdfdd3f8abcaffa75b5201e14f6",
+      "extraction_run_id": "run:dad184b9be98f081e81ae26882088885a313b0be6dd2f08c2875d13d5a9b7399",
+      "extraction_attempt_id": "attempt:21c1d480875d0dfbbff40ca802f96190be44e40c361b267fbc76de30940b1887",
+      "extractor_name": "sibling-integration-extractor",
+      "extractor_version": "v1",
+      "extractor_config_hash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "source_binding_kind": "source_snapshot"
+     },
+     "proposed_effect": "admit-source-backed-statement/v1",
+     "coverage": "One pending source-backed statement and every exact source span bound to it.",
+     "limitations": [
+      "The package does not prove that the proposed statement is true.",
+      "The package does not authenticate a reviewer or prove that a cooperating agent displayed it.",
+      "The package covers only the named immutable source snapshot and extraction view.",
+      "Relation, derivation, candidate, supersession, and repository-bound semantics are outside this contract."
+     ]
+    },
+    "exact_review_subject": {
+     "submission_receipt_id": "submission-receipt:v1:sha256:6974d79933e31ab056efd9f9f47ad4a29affe5933f35e5273d109510e5d3395f",
+     "proposal_manifest_id": "proposal-manifest:v1:sha256:752c5bcfb486f8f58b771e21ae862163c17ac2beb8bd62820d362201e2f798ac",
+     "proposal_occurrence_id": "occ:44b0b6d619aeb6da74a9396c880110b8bfc6d66b34b3de0e3975739bca8a9944",
+     "proposal_basis_id": "proposal-basis:v1:sha256:efd36402ca301aaaf95065483afd2494c26f601c8fbde9307d4f271c649bb084",
+     "review_package_id": "review-package:v1:sha256:283fd05917beb6bdce82e654cd5709e0f975dd0d873cc717adf8405f500edc15"
+    }
+   }
+  },
+  "replayed": false
+ },
+ "use_state": {
+  "R2": {
+   "projection_version": "evidence-use-projection/v2",
+   "state_digest": "evidence-use:sha256:bb57715b729998825d09fc09d0e231e50360ad8f0688a783f38c8d870b10c411",
+   "policy": "current-action/v1",
+   "evaluated_at": "\u003cmasked\u003e",
+   "roots": [
+    "canon-node:4ca5588f536f0849"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:4ca5588f536f0849",
+     "outcome": "eligible",
+     "reasons": []
+    }
+   ]
+  },
+  "T1": {
+   "projection_version": "evidence-use-projection/v2",
+   "state_digest": "evidence-use:sha256:2b77f74d9a5f0ea67399c97be9ff16b02468b453f4c31cb02db74ae3ac2d60b7",
+   "policy": "current-action/v1",
+   "evaluated_at": "\u003cmasked\u003e",
+   "roots": [
+    "canon-node:f610c4f416bf9903"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:f610c4f416bf9903",
+     "outcome": "excluded",
+     "reasons": [
+      {
+       "code": "superseded",
+       "related_id": "canon-node:f610c4f416bf9903"
+      }
+     ]
+    }
+   ]
+  },
+  "T2": {
+   "projection_version": "evidence-use-projection/v2",
+   "state_digest": "evidence-use:sha256:cee58d5de69ed12e86571491553765db1a00119e2fa42b0f6481273b0819623b",
+   "policy": "current-action/v1",
+   "evaluated_at": "\u003cmasked\u003e",
+   "roots": [
+    "canon-node:9094fc6fe1753b58"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:9094fc6fe1753b58",
+     "outcome": "eligible",
+     "reasons": []
+    }
+   ]
+  },
+  "X": {
+   "projection_version": "evidence-use-projection/v2",
+   "state_digest": "evidence-use:sha256:a77334e5c5a999c1aca5ea935b17e27c910b0f410efbb1d6d1e57be5f651fe9d",
+   "policy": "current-action/v1",
+   "evaluated_at": "\u003cmasked\u003e",
+   "roots": [
+    "canon-node:ac8b09aa89c2a2b6"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:ac8b09aa89c2a2b6",
+     "outcome": "excluded",
+     "reasons": [
+      {
+       "code": "superseded",
+       "related_id": "canon-node:ac8b09aa89c2a2b6"
+      }
+     ]
+    }
+   ]
+  },
+  "X2": {
+   "projection_version": "evidence-use-projection/v2",
+   "state_digest": "evidence-use:sha256:577ebd98c2956f8c7eea23f6debe42298fb5725d2de69bc5d64cf581e54518f1",
+   "policy": "current-action/v1",
+   "evaluated_at": "\u003cmasked\u003e",
+   "roots": [
+    "canon-node:d9a17399556ebb1f"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:d9a17399556ebb1f",
+     "outcome": "eligible",
+     "reasons": []
+    }
+   ]
+  },
+  "Y": {
+   "projection_version": "evidence-use-projection/v2",
+   "state_digest": "evidence-use:sha256:8cea7efe09ad2f8c5f0362b6dfcedf2247ca79a09d1e45366a61ae98dc2acdc1",
+   "policy": "current-action/v1",
+   "evaluated_at": "\u003cmasked\u003e",
+   "roots": [
+    "canon-node:a0f04f26d8f47384"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:a0f04f26d8f47384",
+     "outcome": "blocked",
+     "reasons": [
+      {
+       "code": "unclassified_currentness",
+       "related_id": "canon-node:a0f04f26d8f47384"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "plan_check": {
+  "R2": {
+   "assessment": {
+    "projection_version": "evidence-use-projection/v2",
+    "state_digest": "evidence-use:sha256:bb57715b729998825d09fc09d0e231e50360ad8f0688a783f38c8d870b10c411",
+    "policy": "current-action/v1",
+    "evaluated_at": "\u003cmasked\u003e",
+    "roots": [
+     "canon-node:4ca5588f536f0849"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:4ca5588f536f0849",
+      "outcome": "eligible",
+      "reasons": []
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action_id": "golden-R2",
+     "basis_ids": [
+      "canon-node:4ca5588f536f0849"
+     ]
+    }
+   ],
+   "accepted": true
+  },
+  "T1": {
+   "assessment": {
+    "projection_version": "evidence-use-projection/v2",
+    "state_digest": "evidence-use:sha256:2b77f74d9a5f0ea67399c97be9ff16b02468b453f4c31cb02db74ae3ac2d60b7",
+    "policy": "current-action/v1",
+    "evaluated_at": "\u003cmasked\u003e",
+    "roots": [
+     "canon-node:f610c4f416bf9903"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:f610c4f416bf9903",
+      "outcome": "excluded",
+      "reasons": [
+       {
+        "code": "superseded",
+        "related_id": "canon-node:f610c4f416bf9903"
+       }
+      ]
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action_id": "golden-T1",
+     "basis_ids": [
+      "canon-node:f610c4f416bf9903"
+     ]
+    }
+   ],
+   "accepted": false
+  },
+  "T2": {
+   "assessment": {
+    "projection_version": "evidence-use-projection/v2",
+    "state_digest": "evidence-use:sha256:cee58d5de69ed12e86571491553765db1a00119e2fa42b0f6481273b0819623b",
+    "policy": "current-action/v1",
+    "evaluated_at": "\u003cmasked\u003e",
+    "roots": [
+     "canon-node:9094fc6fe1753b58"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:9094fc6fe1753b58",
+      "outcome": "eligible",
+      "reasons": []
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action_id": "golden-T2",
+     "basis_ids": [
+      "canon-node:9094fc6fe1753b58"
+     ]
+    }
+   ],
+   "accepted": true
+  },
+  "X": {
+   "assessment": {
+    "projection_version": "evidence-use-projection/v2",
+    "state_digest": "evidence-use:sha256:a77334e5c5a999c1aca5ea935b17e27c910b0f410efbb1d6d1e57be5f651fe9d",
+    "policy": "current-action/v1",
+    "evaluated_at": "\u003cmasked\u003e",
+    "roots": [
+     "canon-node:ac8b09aa89c2a2b6"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:ac8b09aa89c2a2b6",
+      "outcome": "excluded",
+      "reasons": [
+       {
+        "code": "superseded",
+        "related_id": "canon-node:ac8b09aa89c2a2b6"
+       }
+      ]
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action_id": "golden-X",
+     "basis_ids": [
+      "canon-node:ac8b09aa89c2a2b6"
+     ]
+    }
+   ],
+   "accepted": false
+  },
+  "X2": {
+   "assessment": {
+    "projection_version": "evidence-use-projection/v2",
+    "state_digest": "evidence-use:sha256:577ebd98c2956f8c7eea23f6debe42298fb5725d2de69bc5d64cf581e54518f1",
+    "policy": "current-action/v1",
+    "evaluated_at": "\u003cmasked\u003e",
+    "roots": [
+     "canon-node:d9a17399556ebb1f"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:d9a17399556ebb1f",
+      "outcome": "eligible",
+      "reasons": []
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action_id": "golden-X2",
+     "basis_ids": [
+      "canon-node:d9a17399556ebb1f"
+     ]
+    }
+   ],
+   "accepted": true
+  },
+  "Y": {
+   "assessment": {
+    "projection_version": "evidence-use-projection/v2",
+    "state_digest": "evidence-use:sha256:8cea7efe09ad2f8c5f0362b6dfcedf2247ca79a09d1e45366a61ae98dc2acdc1",
+    "policy": "current-action/v1",
+    "evaluated_at": "\u003cmasked\u003e",
+    "roots": [
+     "canon-node:a0f04f26d8f47384"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:a0f04f26d8f47384",
+      "outcome": "blocked",
+      "reasons": [
+       {
+        "code": "unclassified_currentness",
+        "related_id": "canon-node:a0f04f26d8f47384"
+       }
+      ]
+     }
+    ]
+   },
+   "actions": [
+    {
+     "action_id": "golden-Y",
+     "basis_ids": [
+      "canon-node:a0f04f26d8f47384"
+     ]
+    }
+   ],
+   "accepted": false
+  }
+ },
+ "supersession_currentness": {
+  "closed-timeout": {
+   "joint_projection": {
+    "contract_version": "core-joint-lineage-cut/v1",
+    "store_id": "store:golden-fixed",
+    "lineage_key": "lineage:v1:sha256:4f17f2b51d732de1b8f9fc38e212664aa6ab4c1d0a520c4a1f134f1031b01962",
+    "supersession_head": {
+     "chain_key": "canonical-supersession/v1",
+     "revision": 5,
+     "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+    },
+    "cut_hash": "joint-lineage-cut:v1:sha256:c2cdf79a0118fd539ce5af0aa2674003d3eb5545850a721998e18f4118fd3723",
+    "closure_available": true,
+    "frontier_node_ids": [
+     "canon-node:9094fc6fe1753b58"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:9094fc6fe1753b58",
+      "status": "current",
+      "incoming_edge_ids": null
+     },
+     {
+      "node_id": "canon-node:f610c4f416bf9903",
+      "status": "superseded",
+      "incoming_edge_ids": [
+       "canon-edge:9e8c661f4d498a9f"
+      ]
+     }
+    ],
+    "witness": {
+     "contract_version": "core-joint-lineage-witness/v1",
+     "witness_id": "joint-lineage-witness:v1:sha256:c2cdf79a0118fd539ce5af0aa2674003d3eb5545850a721998e18f4118fd3723",
+     "store_id": "store:golden-fixed",
+     "lineage_key": "lineage:v1:sha256:4f17f2b51d732de1b8f9fc38e212664aa6ab4c1d0a520c4a1f134f1031b01962",
+     "lineage_basis": {
+      "source_system": "jira",
+      "source_namespace": "acme/eng",
+      "object_type": "issue",
+      "object_id": "golden-closed",
+      "slot_kind": "field",
+      "slot_id": "timeout"
+     },
+     "algorithm_version": "supersession-currentness/v1",
+     "semantics_version": "current_in_admitted_graph_snapshot/v1",
+     "coverage_policy_version": "classified_admitted_source_object_claims/v1",
+     "supersession_head": {
+      "chain_key": "canonical-supersession/v1",
+      "revision": 5,
+      "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+     },
+     "supersession_history_hash": "supersession-history:v2:sha256:d04004e873a86c4289e0e39bfa0c5f631b6dc131267a3e2ce66f730a9d6ac780",
+     "registration_manifest_hash": "sha256:f301109f7ddcca11b8577cf302fb017090ddf39a1901bc1d53e6abc1975ed516",
+     "membership_manifest_hash": "sha256:a81ca23ec233cfda796df3e836b7f0fc9e6b2138130c12df32dc352ba21d81cd",
+     "supersedes_manifest_hash": "sha256:df3593209da56c6e9b2895eb047c28f81d84d131f37cebf221ff5f7b6a233dac",
+     "object_claim_manifest_hash": "object-claim-manifest:v1:sha256:e7582c1262e0c56b1132a97691924a44e605f45eb9344385ae1604903a8aac96",
+     "frontier_node_ids": [
+      "canon-node:9094fc6fe1753b58"
+     ]
+    }
+   },
+   "limitations": [
+    "currentness is limited to this exact admitted PostgreSQL snapshot; it does not prove provider freshness or global truth"
+   ]
+  },
+  "single": {
+   "joint_projection": {
+    "contract_version": "core-joint-lineage-cut/v1",
+    "store_id": "store:golden-fixed",
+    "lineage_key": "lineage:v1:sha256:8696e685c116713127bbf4ba0b0904a67c67fc6acbcf74512eee2eb2ec0538ca",
+    "supersession_head": {
+     "chain_key": "canonical-supersession/v1",
+     "revision": 5,
+     "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+    },
+    "cut_hash": "joint-lineage-cut:v1:sha256:cd537ae2a3f828a42c8ff6dff57a310367555c845bd11164da1f01b9d4ca3645",
+    "closure_available": true,
+    "frontier_node_ids": [
+     "canon-node:d9a17399556ebb1f"
+    ],
+    "nodes": [
+     {
+      "node_id": "canon-node:ac8b09aa89c2a2b6",
+      "status": "superseded",
+      "incoming_edge_ids": [
+       "canon-edge:075bb871729a4c81"
+      ]
+     },
+     {
+      "node_id": "canon-node:d9a17399556ebb1f",
+      "status": "current",
+      "incoming_edge_ids": null
+     }
+    ],
+    "witness": {
+     "contract_version": "core-joint-lineage-witness/v1",
+     "witness_id": "joint-lineage-witness:v1:sha256:cd537ae2a3f828a42c8ff6dff57a310367555c845bd11164da1f01b9d4ca3645",
+     "store_id": "store:golden-fixed",
+     "lineage_key": "lineage:v1:sha256:8696e685c116713127bbf4ba0b0904a67c67fc6acbcf74512eee2eb2ec0538ca",
+     "lineage_basis": {
+      "source_system": "jira",
+      "source_namespace": "acme/eng",
+      "object_type": "issue",
+      "object_id": "golden-single",
+      "slot_kind": "field",
+      "slot_id": "retry"
+     },
+     "algorithm_version": "supersession-currentness/v1",
+     "semantics_version": "current_in_admitted_graph_snapshot/v1",
+     "coverage_policy_version": "classified_admitted_source_object_claims/v1",
+     "supersession_head": {
+      "chain_key": "canonical-supersession/v1",
+      "revision": 5,
+      "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+     },
+     "supersession_history_hash": "supersession-history:v2:sha256:d04004e873a86c4289e0e39bfa0c5f631b6dc131267a3e2ce66f730a9d6ac780",
+     "registration_manifest_hash": "sha256:f301109f7ddcca11b8577cf302fb017090ddf39a1901bc1d53e6abc1975ed516",
+     "membership_manifest_hash": "sha256:024c087fb43c5cc20630e8d7aa31728909ecd9d453ccadcf542d0b703645a01e",
+     "supersedes_manifest_hash": "sha256:5015eb94cc8f4c6cab7d74790e5cea1b3d5febbbd4243110ef107bcf65aaa5a1",
+     "object_claim_manifest_hash": "object-claim-manifest:v1:sha256:598c928f9aa0cfb397306a299a8916a25d9ed6ffaf3b90b5ffaa5b79afbef29c",
+     "frontier_node_ids": [
+      "canon-node:d9a17399556ebb1f"
+     ]
+    }
+   },
+   "limitations": [
+    "currentness is limited to this exact admitted PostgreSQL snapshot; it does not prove provider freshness or global truth"
+   ]
+  }
+ },
+ "joint_lineage_currentness": {
+  "closed-timeout": {
+   "contract_version": "core-joint-lineage-cut/v1",
+   "store_id": "store:golden-fixed",
+   "lineage_key": "lineage:v1:sha256:4f17f2b51d732de1b8f9fc38e212664aa6ab4c1d0a520c4a1f134f1031b01962",
+   "supersession_head": {
+    "chain_key": "canonical-supersession/v1",
+    "revision": 5,
+    "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+   },
+   "cut_hash": "joint-lineage-cut:v1:sha256:c2cdf79a0118fd539ce5af0aa2674003d3eb5545850a721998e18f4118fd3723",
+   "closure_available": true,
+   "frontier_node_ids": [
+    "canon-node:9094fc6fe1753b58"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:9094fc6fe1753b58",
+     "status": "current",
+     "incoming_edge_ids": null
+    },
+    {
+     "node_id": "canon-node:f610c4f416bf9903",
+     "status": "superseded",
+     "incoming_edge_ids": [
+      "canon-edge:9e8c661f4d498a9f"
+     ]
+    }
+   ],
+   "witness": {
+    "contract_version": "core-joint-lineage-witness/v1",
+    "witness_id": "joint-lineage-witness:v1:sha256:c2cdf79a0118fd539ce5af0aa2674003d3eb5545850a721998e18f4118fd3723",
+    "store_id": "store:golden-fixed",
+    "lineage_key": "lineage:v1:sha256:4f17f2b51d732de1b8f9fc38e212664aa6ab4c1d0a520c4a1f134f1031b01962",
+    "lineage_basis": {
+     "source_system": "jira",
+     "source_namespace": "acme/eng",
+     "object_type": "issue",
+     "object_id": "golden-closed",
+     "slot_kind": "field",
+     "slot_id": "timeout"
+    },
+    "algorithm_version": "supersession-currentness/v1",
+    "semantics_version": "current_in_admitted_graph_snapshot/v1",
+    "coverage_policy_version": "classified_admitted_source_object_claims/v1",
+    "supersession_head": {
+     "chain_key": "canonical-supersession/v1",
+     "revision": 5,
+     "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+    },
+    "supersession_history_hash": "supersession-history:v2:sha256:d04004e873a86c4289e0e39bfa0c5f631b6dc131267a3e2ce66f730a9d6ac780",
+    "registration_manifest_hash": "sha256:f301109f7ddcca11b8577cf302fb017090ddf39a1901bc1d53e6abc1975ed516",
+    "membership_manifest_hash": "sha256:a81ca23ec233cfda796df3e836b7f0fc9e6b2138130c12df32dc352ba21d81cd",
+    "supersedes_manifest_hash": "sha256:df3593209da56c6e9b2895eb047c28f81d84d131f37cebf221ff5f7b6a233dac",
+    "object_claim_manifest_hash": "object-claim-manifest:v1:sha256:e7582c1262e0c56b1132a97691924a44e605f45eb9344385ae1604903a8aac96",
+    "frontier_node_ids": [
+     "canon-node:9094fc6fe1753b58"
+    ]
+   }
+  },
+  "single": {
+   "contract_version": "core-joint-lineage-cut/v1",
+   "store_id": "store:golden-fixed",
+   "lineage_key": "lineage:v1:sha256:8696e685c116713127bbf4ba0b0904a67c67fc6acbcf74512eee2eb2ec0538ca",
+   "supersession_head": {
+    "chain_key": "canonical-supersession/v1",
+    "revision": 5,
+    "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+   },
+   "cut_hash": "joint-lineage-cut:v1:sha256:cd537ae2a3f828a42c8ff6dff57a310367555c845bd11164da1f01b9d4ca3645",
+   "closure_available": true,
+   "frontier_node_ids": [
+    "canon-node:d9a17399556ebb1f"
+   ],
+   "nodes": [
+    {
+     "node_id": "canon-node:ac8b09aa89c2a2b6",
+     "status": "superseded",
+     "incoming_edge_ids": [
+      "canon-edge:075bb871729a4c81"
+     ]
+    },
+    {
+     "node_id": "canon-node:d9a17399556ebb1f",
+     "status": "current",
+     "incoming_edge_ids": null
+    }
+   ],
+   "witness": {
+    "contract_version": "core-joint-lineage-witness/v1",
+    "witness_id": "joint-lineage-witness:v1:sha256:cd537ae2a3f828a42c8ff6dff57a310367555c845bd11164da1f01b9d4ca3645",
+    "store_id": "store:golden-fixed",
+    "lineage_key": "lineage:v1:sha256:8696e685c116713127bbf4ba0b0904a67c67fc6acbcf74512eee2eb2ec0538ca",
+    "lineage_basis": {
+     "source_system": "jira",
+     "source_namespace": "acme/eng",
+     "object_type": "issue",
+     "object_id": "golden-single",
+     "slot_kind": "field",
+     "slot_id": "retry"
+    },
+    "algorithm_version": "supersession-currentness/v1",
+    "semantics_version": "current_in_admitted_graph_snapshot/v1",
+    "coverage_policy_version": "classified_admitted_source_object_claims/v1",
+    "supersession_head": {
+     "chain_key": "canonical-supersession/v1",
+     "revision": 5,
+     "head_event_id": "admission-event:v2:sha256:b1140999b7f30f085f1d6c0f10a82120b3c9f950947ae93146fe4916289a131a"
+    },
+    "supersession_history_hash": "supersession-history:v2:sha256:d04004e873a86c4289e0e39bfa0c5f631b6dc131267a3e2ce66f730a9d6ac780",
+    "registration_manifest_hash": "sha256:f301109f7ddcca11b8577cf302fb017090ddf39a1901bc1d53e6abc1975ed516",
+    "membership_manifest_hash": "sha256:024c087fb43c5cc20630e8d7aa31728909ecd9d453ccadcf542d0b703645a01e",
+    "supersedes_manifest_hash": "sha256:5015eb94cc8f4c6cab7d74790e5cea1b3d5febbbd4243110ef107bcf65aaa5a1",
+    "object_claim_manifest_hash": "object-claim-manifest:v1:sha256:598c928f9aa0cfb397306a299a8916a25d9ed6ffaf3b90b5ffaa5b79afbef29c",
+    "frontier_node_ids": [
+     "canon-node:d9a17399556ebb1f"
+    ]
+   }
+  }
+ },
+ "masked_keys": [
+  "received_at",
+  "ReceivedAt",
+  "evaluated_at",
+  "EvaluatedAt"
+ ],
+ "description": "v1 singleton registration, native replacement, an unregistered claim and a closed object without registrations"
+}

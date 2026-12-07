@@ -27,7 +27,9 @@ func TestIntegrationInitialRegistrationInterleavesWithNativeWriters(t *testing.T
 					return err
 				}
 				table = "canonical_graph_nodes"
-				wantError = "singleton"
+				// A sibling admitted after the review makes the object non-singleton; the
+				// approval is now refused because the reviewed subject changed (v2 review).
+				wantError = "review changed"
 			case "withdrawal":
 				decision := governanceTestDecision(t, ctx, pool, GovernanceRequest{Kind: "withdrawal", TargetID: in.Review.ClaimID, Operation: "withdraw"}, "interleave-withdrawal")
 				writer = func() error { _, err := ApplyGovernanceDecision(ctx, pool, decision); return err }

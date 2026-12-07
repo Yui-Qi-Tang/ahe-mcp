@@ -9,14 +9,14 @@ For architecture, authority, and algorithms, see [system design](docs/SYSTEM_DES
 ## Installation scope
 
 Build the reviewed source commit using the steps below. The current MCP schema
-is 64. Query/intake/source-reviewer inventories are 29/6/3. Separate
+is 65. Query/intake/source-reviewer inventories are 29/6/3. Separate
 `relation-reviewer`, `endpoint-reviewer` and `repository-intake` profiles expose
 4/3/2 tools. The separate `supersession-reviewer`, `initial-lineage-reviewer` and
 `contradiction-reviewer` each expose 2 tools, as does
 `contradiction-withdrawal-reviewer` and `contradiction-reopening-reviewer`; the independent
 `historical-derivation-reviewer` also exposes 2 tools; `withdrawal-reviewer` and
 `source-assessment-reviewer` each expose 4 tools. `core-records` exposes six
-record/configuration tools. The full migration chain through 64 and role policy
+record/configuration tools. The full migration chain through 65 and role policy
 v13 are required. Do not perform a
 binary-only replacement against an older schema or reuse source-review
 credentials for endpoint/relation writes.
@@ -185,7 +185,8 @@ DATABASE_DSN="$(cat /absolute/private/ahe/migration-database-dns)" \
 Success returns credential-free JSON containing `schema_version`, `schema`,
 `changed`, `applied_migrations`, and `latest_migration`. Repeating the command is
 safe when the selected schema, migration ledger and checksums match. The current
-native schema is 62; migrations 1–60 retain their original checksums.
+native schema is 65; every applied migration's recorded checksum must match its
+embedded file, and migrations 1–64 are unchanged.
 Migration 43 retains the partial unique source-extraction request index.
 Migration 44 requires no proposal/canonical/admission authority and exactly the
 native empty Supersession head before adding ordinary admission manifests;
@@ -315,7 +316,7 @@ transferred to a different process/visibility cut.
 
 These are separately provisioned profiles, not extra source-reviewer tools.
 These profiles were introduced in migration 49; the current build requires the
-full migration chain through 64 and role policy v13. Provision or upgrade and
+full migration chain through 65 and role policy v13. Provision or upgrade and
 verify matching roles with the operator workflow above.
 For fresh installations, provision distinct fresh
 pairs for the new installation and verify each one, rather than rerunning
@@ -423,7 +424,7 @@ before choosing a flow. Provisioning a reviewer does not supply a valid
 replacement or a human decision, and successful replacement does not guarantee
 closure or current-use eligibility.
 
-The separately provisioned `supersession-reviewer` requires schema 64 / policy v13.
+The separately provisioned `supersession-reviewer` requires schema 65 / policy v13.
 Use the same protected launcher configuration as other reviewer profiles with
 its own fixed principal, bounded LOGIN and NOLOGIN group. Run
 `AHE_RUNTIME_PROFILE=supersession-reviewer ./bin/ahe-runtime-admin provision`
@@ -716,8 +717,15 @@ Existing reviewer credentials do not gain this write capability.
 
 Use `get_initial_lineage_registration_review` for one admitted, unclassified
 external source claim, its original snapshot/view observation receipt and a
-stable six-field lineage basis. It requires a singleton admitted source object
-and unused lineage. Show the complete review for independent human approval;
+stable six-field lineage basis. It requires an unused lineage. When the claim is
+the only admitted claim of its source object the review is
+`core-initial-lineage-registration/v1`. When the object has other admitted claims
+it is `core-initial-lineage-registration/v2` (schema 65): the claim is registered
+into a new slot, replaces nothing, and the review lists every other admitted claim
+of the object. The slot name is not proof of fit, AHE does not check whether the
+claim is compatible with the other claims, and other unclassified claims keep the
+object incomplete. A new version of an existing slot uses
+`get_supersession_review`, not this registration. Show the complete review for independent human approval;
 then pass its returned `request` as `review`, `subject` as `expected_subject`,
 a stable request ID, `decision=approved` and human `decision_reason` to
 `apply_reviewed_initial_lineage_registration`. The launcher binds reviewer.
@@ -746,7 +754,7 @@ existing contracts.
 
 ## Upgrade
 
-This build requires schema **64** and database role policy **v13**. Updating a
+This build requires schema **65** and database role policy **v13**. Updating a
 schema-49 installation is **not** a binary-only replacement: migrations 50–53 add
 Core record and consistency-history tables. From schema 49, all profiles need
 SELECT on eleven new tables; from schema 52, five new diagnostic tables. Refresh
@@ -766,6 +774,14 @@ are unchanged. Only the new `contradiction-withdrawal-reviewer` and
 `contradiction-reopening-reviewer` profiles have INSERT on their respective
 table; provision them separately. Recorded edge events, reopenings or reopened
 rounds prevent the down migration.
+
+From schema 64 / policy v13, apply migration 65. It replaces the initial-lineage
+registration trigger function so the database accepts both
+`core-initial-lineage-registration/v1` and `core-initial-lineage-registration/v2`
+rows, leaves the v1 conditions unchanged, and adds no table, column or grant: role
+policy stays v13 and, as with migration 63, it needs no grant change. Migrations
+1–64 and existing registration receipt bytes are unchanged. The down migration
+refuses once a v2 registration exists.
 
 For a separately authorized upgrade, protect a backup, stop serving processes,
 record old/new commits, apply the product's `ahe-migrate`, and refresh the same
@@ -891,7 +907,7 @@ embedded migration names and checksums.
 
 ## Independent contradiction reviewer
 
-The separately provisioned `contradiction-reviewer` requires schema 64 / policy
+The separately provisioned `contradiction-reviewer` requires schema 65 / policy
 v13. Its exact tools are `get_contradiction_review` and
 `apply_reviewed_contradiction`. Provision a dedicated role/LOGIN and protected
 launcher configuration with this profile using the same runtime-admin procedure
@@ -910,7 +926,7 @@ binding but cannot prove that a human read or semantically verified the display.
 ### Contradiction edge withdrawal reviewer
 
 Correcting an erroneously approved pair uses the separate
-`contradiction-withdrawal-reviewer` (schema 64 / policy v13), provisioned with
+`contradiction-withdrawal-reviewer` (schema 65 / policy v13), provisioned with
 its own role/LOGIN and protected launcher configuration. Its exact tools are
 `get_contradiction_withdrawal_review` and `apply_reviewed_contradiction_withdrawal`;
 it has no batch tools. `target_id` is the canonical `contradicts` edge ID.
@@ -928,7 +944,7 @@ pairs, withdraw claims or write nodes or edges.
 ### Contradiction pair reopening reviewer
 
 A rejected or audit-only pair is reviewed again only after the separate
-`contradiction-reopening-reviewer` (schema 64 / policy v13) records a reopening.
+`contradiction-reopening-reviewer` (schema 65 / policy v13) records a reopening.
 Its exact tools are `get_contradiction_reopening_review` and
 `apply_reviewed_contradiction_reopening`; it has no batch tools. `target_id` is
 the terminal contradiction proposal ID, `operation` is `reopen`, and 1–32
