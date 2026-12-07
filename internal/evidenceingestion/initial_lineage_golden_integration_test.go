@@ -70,6 +70,12 @@ func buildGoldenScenario(t *testing.T) goldenScenario {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The live candidate advisory (issue #29) is outside the pre-change golden; the
+	// rest of the reply must stay byte-identical with the key removed.
+	if review.ConflictCandidates == nil {
+		t.Fatal("registration review lacks conflict_candidates")
+	}
+	review.ConflictCandidates = nil
 	out.Review, out.Receipt = goldenJSON(t, review), goldenJSON(t, receipt)
 	single.source("r2", "X2")
 	single.replace("X2", "X", "retry")

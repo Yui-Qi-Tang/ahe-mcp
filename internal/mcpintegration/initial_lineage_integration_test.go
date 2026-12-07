@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -72,6 +73,11 @@ func TestIntegrationInitialLineageStandardMCP(t *testing.T) {
 	// Getter must reject self-target before requesting an impossible human approval.
 	relationRejected(t, replacements, mcpsupersession.ToolReview, map[string]any{"proposal_occurrence_id": repeat.ProposalOccurrenceID, "basis": basis, "target_node_ids": []string{c.CanonicalRef}})
 	r := relationTool[evidenceingestion.InitialLineageRegistrationReview](t, registrations, mcpinitiallineage.ToolReview, evidenceingestion.InitialLineageRegistrationRequest{ClaimID: c.CanonicalRef, ObservationReceiptID: "source-repeat", Basis: basis})
+	domainReview, err := evidenceingestion.LoadInitialLineageRegistrationReview(ctx, f.pool, evidenceingestion.InitialLineageRegistrationRequest{ClaimID: c.CanonicalRef, ObservationReceiptID: "source-repeat", Basis: basis})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameReviewCandidates(t, "registration", r.ConflictCandidates, domainReview.ConflictCandidates, first.ProposalOccurrenceID)
 	input := map[string]any{"request_id": "register-C", "review": r.Request, "expected_subject": r.Subject, "decision": "approved", "decision_reason": "TEST APPROVAL STUB: independent first membership and derived effects"}
 	bad := map[string]any{"request_id": "register-C", "review": r.Request, "expected_subject": r.Subject, "decision": "approved", "decision_reason": "TEST APPROVAL STUB", "reviewer_id": "caller"}
 	relationRejected(t, registrations, mcpinitiallineage.ToolAdmit, bad)
@@ -93,6 +99,11 @@ func TestIntegrationInitialLineageStandardMCP(t *testing.T) {
 	}
 	newer := submit("newer", "v2", "The synthetic policy value is two.")
 	rr := relationTool[evidenceingestion.SupersessionReview](t, replacements, mcpsupersession.ToolReview, map[string]any{"proposal_occurrence_id": newer.ProposalOccurrenceID, "basis": basis, "target_node_ids": []string{c.CanonicalRef}})
+	domainReplacement, err := evidenceingestion.LoadSupersessionReview(ctx, f.pool, evidenceingestion.SupersessionReviewRequest{ProposalOccurrenceID: newer.ProposalOccurrenceID, Basis: evidenceingestion.SupersessionLineageBasis(basis), TargetNodeIDs: []string{c.CanonicalRef}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameReviewCandidates(t, "supersession", rr.ConflictCandidates, domainReplacement.ConflictCandidates, newer.ProposalOccurrenceID)
 	replaced := relationTool[evidenceingestion.SupersessionReviewReceipt](t, replacements, mcpsupersession.ToolAdmit, evidenceingestion.ReviewedSupersessionInput{RequestID: "replace-C", Review: rr.Display.Request, ExpectedSubject: rr.Subject, Decision: "approved", DecisionReason: "TEST APPROVAL STUB: genuinely new synthetic revision"})
 	if replaced.Admission.EventRevision != 1 || len(replaced.Admission.BootstrappedTargetNodeIDs) != 0 {
 		t.Fatal("v2 replacement re-bootstrapped registration")
@@ -104,5 +115,20 @@ func TestIntegrationInitialLineageStandardMCP(t *testing.T) {
 	var outcome string
 	if err := f.pool.QueryRow(ctx, `SELECT admission_outcome FROM proposal_occurrences WHERE proposal_occurrence_id=$1`, repeat.ProposalOccurrenceID).Scan(&outcome); err != nil || outcome != "pending" {
 		t.Fatal("registration consumed duplicate pending occurrence", err)
+	}
+}
+
+// sameReviewCandidates checks that the stdio reply carries the live advisory for
+// the expected target and that it matches a domain-layer read of the same state.
+// database_snapshot differs between the two reads and is not compared.
+func sameReviewCandidates(t *testing.T, name string, viaMCP, viaDomain *evidenceingestion.ReviewConflictCandidates, target string) {
+	t.Helper()
+	if viaMCP == nil || viaDomain == nil || viaMCP.Status != "observed" || len(viaMCP.Targets) != 1 || viaMCP.Targets[0].ProposalOccurrenceID != target {
+		t.Fatalf("%s review over stdio lacks the expected conflict_candidates", name)
+	}
+	mcpCopy, domainCopy := *viaMCP, *viaDomain
+	mcpCopy.DatabaseSnapshot, domainCopy.DatabaseSnapshot = "", ""
+	if !reflect.DeepEqual(mcpCopy, domainCopy) {
+		t.Fatalf("%s conflict_candidates over stdio differ from the domain layer", name)
 	}
 }

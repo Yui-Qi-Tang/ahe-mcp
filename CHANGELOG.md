@@ -12,6 +12,16 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Lineage review candidates (#29, no migration; schema stays 67, role policy
+  v13): `get_initial_lineage_registration_review` and `get_supersession_review`
+  now return the outer `conflict_candidates` advisory
+  (`review-conflict-candidates/v2`), as source, endpoint and historical reviews
+  already do. Registration scans the claim's origin occurrence; supersession
+  scans only the replacement occurrence, not the replaced claims. The key is new
+  at the top level of the reply; with it removed, reviews and subjects are
+  byte-identical to before. It is not part of any subject, binding or receipt.
+  A failing candidate lookup now fails the getter. Both getters run the
+  candidate query (two full scans per target) inside their 60 s tool timeout.
 - Schema 67 (registering a withdrawn claim, #37): `get_query_contract` returns
   `expected_migration: 000067_initial_lineage_registration_withdrawn.up.sql`
   (was `000066_identifier_subword_search.up.sql`); role policy stays v13, so
