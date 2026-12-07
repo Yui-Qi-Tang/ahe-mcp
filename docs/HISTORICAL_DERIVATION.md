@@ -1,6 +1,6 @@
 # 歷史推導契約
 
-Product 開發版本：unreleased；schema **66**，role policy **v13**。這是程式契約，並非部署或真實證物允入紀錄。
+Product 開發版本：unreleased；schema **67**，role policy **v13**。這是程式契約，並非部署或真實證物允入紀錄。
 
 ## 用途與既有能力
 
@@ -106,7 +106,7 @@ Product fresh-v2 supersession 的歷史 replay 例外保持，不加回 fresh go
 
 首次啟用歷史 writer 必須受控切換：停止舊 reader／writer／worker 與 supervisor 自動重啟、排空舊 sessions 並防止重連；
 再套用 migrations 61–62、升級原角色到 policy v12、用新 binaries 驗證 readiness 與 current 防線，最後才啟用獨立歷史 reviewer。
-上述 migrations 61–62／policy v12 是本功能引入當時的步驟；目前的 binary 需要 schema **66**、role policy **v13**，須套用完整 migration chain 並升級、驗證相符的角色。
+上述 migrations 61–62／policy v12 是本功能引入當時的步驟；目前的 binary 需要 schema **67**、role policy **v13**，須套用完整 migration chain 並升級、驗證相符的角色。
 Migration readiness 不會自動終止已運行的舊程序；此功能沒有 live-upgrade framework。
 Migrations 1–60 bytes 保留。Down 依相反順序執行；存在 manual profiles 或歷史 receipts／分類時拒絕會丟失 authority 的 rollback。
 

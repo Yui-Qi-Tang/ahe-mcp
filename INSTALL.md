@@ -424,7 +424,7 @@ before choosing a flow. Provisioning a reviewer does not supply a valid
 replacement or a human decision, and successful replacement does not guarantee
 closure or current-use eligibility.
 
-The separately provisioned `supersession-reviewer` requires schema 66 / policy v13.
+The separately provisioned `supersession-reviewer` requires schema 67 / policy v13.
 Use the same protected launcher configuration as other reviewer profiles with
 its own fixed principal, bounded LOGIN and NOLOGIN group. Run
 `AHE_RUNTIME_PROFILE=supersession-reviewer ./bin/ahe-runtime-admin provision`
@@ -754,7 +754,7 @@ existing contracts.
 
 ## Upgrade
 
-This build requires schema **66** and database role policy **v13**. Updating a
+This build requires schema **67** and database role policy **v13**. Updating a
 schema-49 installation is **not** a binary-only replacement: migrations 50–53 add
 Core record and consistency-history tables. From schema 49, all profiles need
 SELECT on eleven new tables; from schema 52, five new diagnostic tables. Refresh
@@ -791,6 +791,15 @@ upgrade is needed. The index is built without `CONCURRENTLY`, so writes to
 `proposal_occurrences` wait while it builds; apply it with serving processes
 stopped, as for any migration. Migrations 1–65 and all stored rows are unchanged;
 the down migration drops the index.
+
+From schema 66 / policy v13, apply migration 67 (issue #37). It adds the trigger
+function `canonical_initial_lineage_registration_apply_v3`, the migration 65
+function without its withdrawn-claim refusal and with a check that the
+registration grounding carries the claim's current withdrawal history, and points
+the registration trigger to it. It adds no table, column or grant: role policy
+stays v13 and no role upgrade is needed. Migrations 1–66 and all stored rows are
+unchanged; the down migration points the trigger back to the migration 65
+function and drops the new one.
 
 For a separately authorized upgrade, protect a backup, stop serving processes,
 record old/new commits, apply the product's `ahe-migrate`, and refresh the same
@@ -916,7 +925,7 @@ embedded migration names and checksums.
 
 ## Independent contradiction reviewer
 
-The separately provisioned `contradiction-reviewer` requires schema 66 / policy
+The separately provisioned `contradiction-reviewer` requires schema 67 / policy
 v13. Its exact tools are `get_contradiction_review` and
 `apply_reviewed_contradiction`. Provision a dedicated role/LOGIN and protected
 launcher configuration with this profile using the same runtime-admin procedure
@@ -935,7 +944,7 @@ binding but cannot prove that a human read or semantically verified the display.
 ### Contradiction edge withdrawal reviewer
 
 Correcting an erroneously approved pair uses the separate
-`contradiction-withdrawal-reviewer` (schema 66 / policy v13), provisioned with
+`contradiction-withdrawal-reviewer` (schema 67 / policy v13), provisioned with
 its own role/LOGIN and protected launcher configuration. Its exact tools are
 `get_contradiction_withdrawal_review` and `apply_reviewed_contradiction_withdrawal`;
 it has no batch tools. `target_id` is the canonical `contradicts` edge ID.
@@ -953,7 +962,7 @@ pairs, withdraw claims or write nodes or edges.
 ### Contradiction pair reopening reviewer
 
 A rejected or audit-only pair is reviewed again only after the separate
-`contradiction-reopening-reviewer` (schema 66 / policy v13) records a reopening.
+`contradiction-reopening-reviewer` (schema 67 / policy v13) records a reopening.
 Its exact tools are `get_contradiction_reopening_review` and
 `apply_reviewed_contradiction_reopening`; it has no batch tools. `target_id` is
 the terminal contradiction proposal ID, `operation` is `reopen`, and 1–32

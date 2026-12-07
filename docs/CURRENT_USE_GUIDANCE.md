@@ -165,6 +165,14 @@ After a reviewed `restore`, the use state shows `status=restored` and no
 stay in the governance history, and the restore event is added. Restoring clears
 only the withdrawal; reassess every other gate.
 
+If the withdrawn claim has no lineage and the same source object has other
+claims with a lineage, the object stays incomplete after the withdrawal and those
+claims stay `blocked` with `incomplete_currentness`. Give the withdrawn claim its
+first lineage membership through
+[initial lineage registration](INITIAL_LINEAGE_REGISTRATION.md#registering-a-withdrawn-claim)
+after withdrawing it; only then is the object closed. The claim itself stays
+`excluded`.
+
 ## Permanently historical derivations
 
 `historical_only` records remain ineligible under both current policies, even if

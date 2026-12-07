@@ -631,7 +631,7 @@ integrity checks without adding tables or changing policy v7. Configuration
 writes and workers use separate locks, allowing a new version during solving.
 The native worker applies an explicit currentness policy,
 localizes one contradictory condition set and recomputes changed snapshots.
-The current `ahe-consistency-worker` command requires explicit startup, schema 66
+The current `ahe-consistency-worker` command requires explicit startup, schema 67
 and database role policy v13. Query exposes five consistency read tools;
 core-records appends watch configuration
 with a launcher-bound recorder. Neither endpoint executes semantic extraction or

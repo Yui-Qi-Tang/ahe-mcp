@@ -2,7 +2,7 @@
 
 ## Unreleased — current baseline
 
-The current development build requires schema **66** and role policy **v13**.
+The current development build requires schema **67** and role policy **v13**.
 This summary covers implemented changes since the dated entries below; it is
 not a release announcement.
 
@@ -12,6 +12,26 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Schema 67 (registering a withdrawn claim, #37): `get_query_contract` returns
+  `expected_migration: 000067_initial_lineage_registration_withdrawn.up.sql`
+  (was `000066_identifier_subword_search.up.sql`); role policy stays v13, so
+  only `ahe-migrate` is needed. `get_initial_lineage_registration_review` and
+  `apply_reviewed_initial_lineage_registration` no longer refuse a claim whose
+  latest withdrawal event is `withdraw` (before: `withdrawn claim cannot
+  register`). The claim stays `excluded` with `withdrawn`; once registered, the
+  other claims of its source object are no longer `incomplete_currentness`
+  because of it. A review of a currently withdrawn claim has the new field
+  `current_withdrawal` (one sentence naming the latest withdrawal event); it is
+  omitted otherwise, so reviews of claims never withdrawn or restored keep their
+  bytes and subjects. The field is not part of the binding or subject. Contract
+  versions and ID prefixes are unchanged, so a v1/v2 registration no longer
+  implies the claim was not withdrawn at registration; read
+  `grounding.related_governance.withdrawal`. The registration trigger now refuses
+  a row whose grounding withdrawal history differs from the claim's current one
+  (event count or latest event ID). A registered claim that is later restored may
+  become current. Migration 67 adds trigger function
+  `canonical_initial_lineage_registration_apply_v3` and points the registration
+  trigger to it; the v2 function stays installed and unused.
 - Schema 66 (identifier subword search, #40): `get_query_contract` returns
   `expected_migration: 000066_identifier_subword_search.up.sql` (was
   `000065_initial_lineage_registration_v2.up.sql`); role policy stays v13, so

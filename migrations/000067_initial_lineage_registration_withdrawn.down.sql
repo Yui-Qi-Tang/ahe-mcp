@@ -1,0 +1,4 @@
+DROP TRIGGER canonical_initial_registration_apply ON canonical_initial_lineage_registrations;
+CREATE TRIGGER canonical_initial_registration_apply BEFORE INSERT ON canonical_initial_lineage_registrations
+ FOR EACH ROW EXECUTE FUNCTION canonical_initial_lineage_registration_apply_v2();
+DROP FUNCTION canonical_initial_lineage_registration_apply_v3();
