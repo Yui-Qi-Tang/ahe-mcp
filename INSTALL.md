@@ -435,7 +435,10 @@ source-review or operator credentials.
 Its two tools are `get_supersession_review` and `admit_reviewed_supersession`.
 The getter takes the pending external-source occurrence, six-field basis and
 complete 1–64 target set. Display all native material and retained version
-comparison limitations. After explicit approval and reason, copy
+comparison limitations. The getter also returns outer `conflict_candidates` for
+the replacement statement only; the replaced claims are not scanned (see
+[review candidates](docs/QUERY_DELIVERY.md#automatically-delivered-review-candidates)).
+After explicit approval and reason, copy
 `display.request` into `review`, use `subject` as `expected_subject`, and send
 `decision=approved` plus a stable request ID. The launcher supplies reviewer.
 Claim, exact new-to-old edges, lineage/event/head and review receipt commit

@@ -66,10 +66,16 @@ statement that the claim is false or prohibited.
 ## Automatically delivered review candidates
 
 `get_source_claim_review` (transport contract `source-claim-review-mcp/v2`),
-`get_endpoint_review` and `get_historical_derivation_review` automatically return
-outer `conflict_candidates` context. Source review scans its selected statement;
-derived review scans that statement and statement origins in its complete bounded
-ancestry. Repository-code review returns `status: not_applicable`.
+`get_endpoint_review`, `get_historical_derivation_review`,
+`get_initial_lineage_registration_review` and `get_supersession_review`
+automatically return outer `conflict_candidates` context. Source review scans its
+selected statement; derived review scans that statement and statement origins in
+its complete bounded ancestry. Repository-code review returns
+`status: not_applicable`. Initial lineage registration review scans the claim's
+origin occurrence. Supersession review scans only the replacement statement's
+occurrence: the replaced claims are not scanned, so their existing contradiction
+relations are not in this advisory. Read them separately, for example with
+`suggest_intake_conflicts` on each replaced claim's origin occurrence.
 
 The context is computed in the same read-only repeatable-read transaction as the
 review. It identifies the store, governance revision and PostgreSQL read snapshot.
@@ -122,15 +128,23 @@ receipt does **not** prove which candidates the reviewer saw; retain the complet
 getter response separately when that observation needs an audit record. Even a
 saved response does not prove human reading or recognition.
 
-On an endpoint/historical `exact_replay_only` read, the approval display remains
-historical, while the outer advisory describes the new read cut. Do not attribute
-today's candidates to the original approval. Writers do not scan candidates while
-reconstructing or replaying the exact decision.
+On an endpoint/historical/supersession `exact_replay_only` read, the approval
+display remains historical, while the outer advisory describes the new read cut.
+Do not attribute today's candidates to the original approval. Writers do not scan
+candidates while reconstructing or replaying the exact decision.
 
-No tools, write privileges, migrations or role-policy grants are added. Relation,
-supersession and contradiction getters do not yet bundle this context; use the
-existing separately authorized intake suggestion flow for their statement
-endpoints. Never enable a legacy profile to obtain missing capabilities.
+The initial lineage registration subject binds the governance revision. Any new
+admission, including one that adds a candidate, therefore changes that subject
+and requires a new review; the advisory itself is not part of the subject.
+
+The initial lineage registration review applies its 1 MiB checks before the
+advisory is added, so the advisory, with its own 128 KiB limit, is not counted
+against them.
+
+No tools, write privileges, migrations or role-policy grants are added. Relation
+and contradiction getters do not yet bundle this context; use the existing
+separately authorized intake suggestion flow for their statement endpoints. Never
+enable a legacy profile to obtain missing capabilities.
 
 ## Downstream contract and version agreement
 

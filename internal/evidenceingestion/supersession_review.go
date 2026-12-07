@@ -44,6 +44,10 @@ type SupersessionReview struct {
 	Lifecycle SupersessionReviewLifecycle `json:"lifecycle"`
 	Subject   string                      `json:"subject"`
 	Display   SupersessionReviewDisplay   `json:"display"`
+	// ConflictCandidates is the advisory candidate search for the replacement
+	// occurrence only; the replaced claims are not searched. It is read in the
+	// same snapshot and is not part of the subject or receipt.
+	ConflictCandidates *ReviewConflictCandidates `json:"conflict_candidates,omitempty"`
 }
 
 // SupersessionReviewLifecycle describes current state separately from the immutable display.
@@ -113,15 +117,20 @@ func LoadSupersessionReview(ctx context.Context, pool *pgxpool.Pool, req Superse
 		}
 		if p.AdmissionOutcome == admissionOutcomeAdmitted {
 			out, err = loadSupersessionRecordedReview(ctx, tx, p, req, false)
-			return err
+		} else {
+			var head CanonicalSupersessionHead
+			head, err = loadCanonicalSupersessionHead(ctx, tx, false)
+			if err != nil {
+				return err
+			}
+			req.ExpectedRevision = head.Revision
+			req.ExpectedHeadEventID = head.HeadEventID
+			out, err = loadSupersessionReview(ctx, tx, req)
 		}
-		head, err := loadCanonicalSupersessionHead(ctx, tx, false)
 		if err != nil {
 			return err
 		}
-		req.ExpectedRevision = head.Revision
-		req.ExpectedHeadEventID = head.HeadEventID
-		out, err = loadSupersessionReview(ctx, tx, req)
+		out.ConflictCandidates, err = loadReviewConflictCandidates(ctx, tx, []string{req.ProposalOccurrenceID})
 		return err
 	})
 	return out, err

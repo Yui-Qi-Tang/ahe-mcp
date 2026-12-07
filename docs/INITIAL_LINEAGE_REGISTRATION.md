@@ -72,6 +72,14 @@ it is not a caller argument. Preserve the exact apply request for uncertain
 outcomes. A changed subject needs fresh review. A matching historical retry
 returns `replayed=true`; it does not grant present eligibility.
 
+The review also returns outer `conflict_candidates`: a live advisory search for
+C's origin occurrence, read in the same snapshot. Show it separately from the
+exact review. It is not part of the subject or receipt, and an empty or truncated
+result does not prove absence of conflict. Any new admission changes the
+governance revision bound in the subject, so a candidate admitted after the
+review also requires a fresh review. See
+[automatically delivered review candidates](QUERY_DELIVERY.md#automatically-delivered-review-candidates).
+
 ## Event, anchor and membership
 
 The append-only payload contains `contract_version`, `binding`,

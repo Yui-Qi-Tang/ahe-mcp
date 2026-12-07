@@ -83,6 +83,10 @@ type InitialLineageRegistrationReview struct {
 	// latest withdrawal event already bound through grounding.related_governance;
 	// the line itself is not part of the binding or subject.
 	CurrentWithdrawal string `json:"current_withdrawal,omitempty"`
+	// ConflictCandidates is the advisory candidate search for the claim's origin
+	// occurrence, read in the same snapshot. It is not part of the binding,
+	// subject or receipt.
+	ConflictCandidates *ReviewConflictCandidates `json:"conflict_candidates,omitempty"`
 }
 
 // registrationContract is the contract the system selected when it built the
@@ -120,6 +124,10 @@ func LoadInitialLineageRegistrationReview(ctx context.Context, pool *pgxpool.Poo
 	err := withReadOnlyTx(ctx, pgxDB{pool: pool}, func(tx sqlTx) error {
 		var err error
 		out, err = loadInitialLineageRegistrationReview(ctx, tx, req)
+		if err != nil {
+			return err
+		}
+		out.ConflictCandidates, err = loadReviewConflictCandidates(ctx, tx, []string{out.Grounding.Node.OriginProposalOccurrenceID})
 		return err
 	})
 	return out, err
