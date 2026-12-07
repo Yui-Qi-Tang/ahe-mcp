@@ -118,6 +118,53 @@ and AND-ancestry gates still apply. A subsequent genuine v2 replacement excludes
 C without retargeting existing derived claims. See [the exact native contract,
 review fields and limits](INITIAL_LINEAGE_REGISTRATION.md).
 
+## Withdrawing a claim whose subject was later removed
+
+A source claim can be faithful to the source revision it was read from and still
+stop being safe to use later, because the thing it describes was removed: the file
+remains, but the function it describes is gone. If the
+evidence of the removal is itself an admitted claim from another source object
+(for example, a search of revision Y that returned zero matches), the existing
+withdrawal flow records this without supersession or any rewrite.
+
+1. Use `get_withdrawal_review` → approved `apply_reviewed_withdrawal` with
+   `operation=withdraw` through `withdrawal-reviewer`, targeting the old claim.
+2. Put the admitted observation in `correction_ids` (at most 32). Each ID must be
+   an admitted claim, may belong to a different source object, and must not be the
+   target. The complete native display shows these claims to the reviewer.
+   `correction_ids` is optional; a withdrawal without it is accepted.
+3. The human reason should state the whole situation, for example "Faithful at
+   revision X; the function was removed by revision Y, see the search observation."
+   The review does not check that the referenced claim explains the withdrawal;
+   the reviewer judges that, and the reason records the judgment.
+
+What the withdrawal means and does not mean:
+
+- It stops new current use of the target. It does not say the old claim was
+  wrong, and the claim's text, source bytes and admission are unchanged.
+- `correction_ids` is navigation, not a replacement edge and not a statement that
+  the target was in error. This is not supersession, which stays within one
+  source object and one reviewed slot ([fresh-v2](#fresh-v2-prerequisites-and-limits)).
+  Withdrawal alone also assigns no lineage.
+- The referenced claim is not modified, and it does not show that it was
+  referenced.
+- A derived claim whose AND ancestry includes the withdrawn claim loses current
+  use through its ancestry; see the `D = AND(A, B)` example in the
+  [governance contracts](../internal/evidenceingestion/GOVERNANCE.md#consumer-responsibilities).
+
+What a reader sees afterwards:
+
+| | Withdrawn claim | Claim never classified |
+| --- | --- | --- |
+| `get_evidence_use_state` outcome | `excluded`, reasons include [`withdrawn`](#reason-code-reference) (with `unclassified_currentness` still present if it applied) | `blocked`, only `unclassified_currentness` |
+| Withdrawal block | `status=withdrawn`, `revision`, `event_id`, reason text, `correction_ids` | `status=none`, `revision=0` |
+| `get_evidence_governance_history` (`kind=withdrawal`, the target ID) | The approved event with reviewer, human reason and `correction_ids` | Empty |
+
+After a reviewed `restore`, the use state shows `status=restored` and no
+`correction_ids`; the earlier withdraw event, its reason and its `correction_ids`
+stay in the governance history, and the restore event is added. Restoring clears
+only the withdrawal; reassess every other gate.
+
 ## Permanently historical derivations
 
 `historical_only` records remain ineligible under both current policies, even if
