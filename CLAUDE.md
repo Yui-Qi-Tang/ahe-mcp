@@ -197,7 +197,10 @@ nothing and does not judge compatibility with the other claims) when the object
 has others; a new version of an existing slot uses `get_supersession_review`.
 Retain the complete review and unchanged subject. The launcher binds
 reviewer. Registration preserves the original admission and v2 head; historical
-retry is not present clearance. Read currentness and reassess all bases. See
+retry is not present clearance. Read currentness and reassess all bases. A
+withdrawn claim may also register; registration does not undo the withdrawal,
+the review's `current_withdrawal` line must be shown, and a later restore may make
+the claim current (see [Registering a withdrawn claim](docs/INITIAL_LINEAGE_REGISTRATION.md#registering-a-withdrawn-claim)). See
 [the native contract](docs/INITIAL_LINEAGE_REGISTRATION.md). Never reuse source
 approval, manufacture freshness or silently retire the repeated occurrence.
 
@@ -291,9 +294,12 @@ do not manufacture duplicate nodes. Legacy contradiction writers remain internal
 and disabled in standard profiles. Query exposes actual edges and review receipts.
 
 Before presenting any statement proposal, derived endpoint or relation for a
-decision, inspect and retain its conflict candidates. Source-review v2 and
-derived/historical endpoint getters automatically return live `conflict_candidates`
-for the reviewed statement and statement ancestry in the same read snapshot.
+decision, inspect and retain its conflict candidates. Source-review v2,
+derived/historical endpoint, initial lineage registration and supersession getters
+automatically return live `conflict_candidates` for the reviewed statement and
+statement ancestry in the same read snapshot. Supersession scans only the
+replacement statement; use `suggest_intake_conflicts` on replaced claims when
+their existing relations matter.
 Show this advisory separately from the unchanged exact display/subject; it is
 not bound to the decision receipt and does not prove human reading. Its byte
 omissions are not an empty search. A bundled getter failure yields no complete

@@ -235,8 +235,10 @@ Oversized, incomplete, conflicting or unavailable review material stops the
 decision path; do not trim it or fall back to a legacy writer.
 
 Before asking for a decision, inspect and retain the getter's outer
-`conflict_candidates`. Source-review v2 and derived/historical endpoint getters
-automatically include each reviewed statement and relevant statement ancestor.
+`conflict_candidates`. Source-review v2, derived/historical endpoint, initial
+lineage registration and supersession getters automatically include each reviewed
+statement and relevant statement ancestor; supersession scans only the replacement
+statement, not the replaced claims.
 Show each target's candidates and all scan/return/byte limits. This is live,
 nonbinding advisory from the review's read snapshot, separate from the exact
 display/subject and absent from decision receipts. Each target's
@@ -446,7 +448,8 @@ source claim pending and select its exact occurrence, complete 1–64 older
 external source-claim targets and six-field source-object/slot basis. Call
 `get_supersession_review`; show its complete native display, exact new/old
 quotes and source revisions, coverage/comparison limits, full target set and
-CAS head. The stable semantic slot and replacement meaning require human review;
+CAS head. Show and retain the outer `conflict_candidates` separately from the
+exact review; the replaced claims are not scanned. The stable semantic slot and replacement meaning require human review;
 revision order does not establish them. After explicit approval and human reason,
 copy the returned `display.request` as `review`, `subject` as `expected_subject`,
 and send `admit_reviewed_supersession` with `decision=approved` and stable
@@ -504,9 +507,14 @@ and lists every other claim in the review; the slot name is not proof of fit, AH
 does not check compatibility with the other claims, and other unclassified claims
 keep the object incomplete. A new version of an existing slot uses
 `get_supersession_review`, not this registration.
+A withdrawn claim may also register. Registration does not undo the withdrawal;
+show the review's `current_withdrawal` line, and note that a later restore may
+make the claim current. See
+[Registering a withdrawn claim](../../../docs/INITIAL_LINEAGE_REGISTRATION.md#registering-a-withdrawn-claim).
 Call `get_initial_lineage_registration_review` with C, the persisted
 original snapshot/view receipt and six-field basis; display the entire native
-review for independent human approval. Copy returned `request` as `review` and
+review for independent human approval. Show and retain the outer
+`conflict_candidates` separately from the exact review. Copy returned `request` as `review` and
 `subject` as `expected_subject`; send `apply_reviewed_initial_lineage_registration`
 with `decision=approved`, stable `request_id` and human `decision_reason`.
 The launcher supplies identity. Source-admission approval is not this decision.
