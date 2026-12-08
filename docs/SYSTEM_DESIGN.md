@@ -807,7 +807,7 @@ implement BM25, PathSim or a paper's scoring model.
 | `endpoint-reviewer` | 3 exact endpoint review/admission/disposition tools; no collection or independent relations |
 | `core-records` | 6 identity/check/representation/watch record tools; no admission or solver execution during MCP calls |
 | `ahe-consistency-worker` | Separately started process using the core-records DB role; checks configured watches and persists diagnostic history |
-| `legacy-reviewer` / `legacy-operator` | CLI rejects startup; the internal 43-tool registry is not a public capability list |
+| `legacy-reviewer` / `legacy-operator` | CLI rejects startup; the internal 45-tool registry is not a public capability list |
 
 Runtime `tools/list` is the interface authority. Tool arguments cannot switch schema,
 DB role or reviewer principal. Separate LOGIN/NOLOGIN roles, fixed launchers and checks

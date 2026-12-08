@@ -90,7 +90,7 @@ func NewAuthorizedBackend(backend mcpstdio.Backend, principal runtimeauth.Princi
 		}
 	}
 	native, incoming := ingestionTools(), backend.Tools()
-	if len(native) != 44 || len(incoming) != len(native) {
+	if len(native) != 45 || len(incoming) != len(native) {
 		return nil, errors.New("ingestion tool inventory differs from the reviewed contract")
 	}
 	expected := make(map[string][]byte, len(native))
@@ -300,7 +300,7 @@ func ingestionAuthorityForTool(name string) ingestionAuthorityClass {
 	switch name {
 	case evidenceingestionmcp.ToolGetSourceClaimReview, evidenceingestionmcp.ToolAdmitReviewedSourceClaim, evidenceingestionmcp.ToolRecordReviewedSourceClaimDisposition:
 		return authoritySourceClaimReview
-	case evidenceingestionmcp.ToolSuggestIntakeConflicts, evidenceingestionmcp.ToolSubmitManualEvidence, evidenceingestionmcp.ToolSubmitTextSource,
+	case evidenceingestionmcp.ToolSuggestIntakeConflicts, evidenceingestionmcp.ToolListIntakeConflictCandidates, evidenceingestionmcp.ToolSubmitManualEvidence, evidenceingestionmcp.ToolSubmitTextSource,
 		evidenceingestionmcp.ToolSubmitExternalSource, evidenceingestionmcp.ToolSubmitExtractorOutput,
 		evidenceingestionmcp.ToolGetExtractorInput:
 		return authorityIntake

@@ -52,6 +52,10 @@ func TestIntegrationContradictionIntakeStandardMCP(t *testing.T) {
 	if len(suggestions.Suggestions) != 1 || suggestions.Suggestions[0].CanonicalID != aID || suggestions.Coverage.RelationAnchorAvailable {
 		t.Fatal("intake suggestion lost matching basis")
 	}
+	page := relationTool[evidenceingestion.ConflictCandidatePage](t, intake, evidenceingestionmcp.ToolListIntakeConflictCandidates, evidenceingestion.ConflictCandidatePageRequest{ProposalOccurrenceID: b.ProposalOccurrenceID, Route: evidenceingestion.ConflictRouteAdmittedLexical})
+	if page.Contract != evidenceingestion.ConflictCandidatePagesV1 || page.Total != 1 || page.Returned != 1 || !page.Complete || page.GovernanceRevision != suggestions.GovernanceRevision {
+		t.Fatalf("intake candidate page: %+v", page)
+	}
 	bID := admit(b)
 	r := relationTool[evidenceingestion.ContradictionReview](t, contradiction, mcpcontradictions.ToolReview, evidenceingestion.ContradictionReviewRequest{ProposalRequestID: "pair", NodeAID: bID, NodeBID: aID, Rationale: "TEST APPROVAL STUB: synthetic incompatible policy", Scope: "same synthetic release", Conditions: []string{"same operation"}, ProducerName: "synthetic", ProducerVersion: "v1", Relation: "contradicts"})
 	in := evidenceingestion.ReviewedContradictionInput{RequestID: "decision", Review: r.Display.Request, ExpectedSubject: r.Subject, Decision: "approved", DecisionReason: "TEST APPROVAL STUB: independent relation approval"}

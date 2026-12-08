@@ -44,7 +44,7 @@ func TestIntegrationRuntimeAuthoritySubprocessPendingRoundTrip(t *testing.T) {
 	intake := startAuthorityProcess(t, ctx, "ahe-ingest-mcp", fixture.intake, fixture.schema, "intake")
 	query := startAuthorityProcess(t, ctx, "ahe-query-mcp", fixture.query, fixture.schema, "")
 	intake.assertTools(t, []string{
-		evidenceingestionmcp.ToolSuggestIntakeConflicts,
+		evidenceingestionmcp.ToolSuggestIntakeConflicts, evidenceingestionmcp.ToolListIntakeConflictCandidates,
 		"submit_manual_evidence", "submit_text_source", "submit_external_source",
 		"submit_extractor_output", "get_extractor_input",
 	})

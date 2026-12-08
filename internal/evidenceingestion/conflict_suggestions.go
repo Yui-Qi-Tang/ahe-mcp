@@ -203,33 +203,11 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 				out.Coverage.SlotBasis = "recorded_membership_and_caller_hint"
 			}
 		}
-		relations := map[string][]ConflictSuggestionEdge{}
+		relations, n, err := loadConflictRelations(ctx, tx, anchor)
+		if err != nil {
+			return err
+		}
 		if anchor != "" {
-			rows, err := tx.query(ctx, `SELECT canonical_edge_id,from_node_id,to_node_id,relation,provenance FROM canonical_graph_edges WHERE (from_node_id=$1 OR to_node_id=$1) AND relation IN ('contradicts','supersedes') ORDER BY canonical_edge_id LIMIT 1001`, anchor)
-			if err != nil {
-				return err
-			}
-			n := 0
-			for rows.Next() {
-				var e ConflictSuggestionEdge
-				if err = rows.Scan(&e.ID, &e.From, &e.To, &e.Relation, &e.Provenance); err != nil {
-					rows.Close()
-					return err
-				}
-				n++
-				if n <= 1000 {
-					other := e.From
-					if other == anchor {
-						other = e.To
-					}
-					relations[other] = append(relations[other], e)
-				}
-			}
-			err = rows.Err()
-			rows.Close()
-			if err != nil {
-				return err
-			}
 			out.Coverage.RelationsScanned = min(n, 1000)
 			out.Coverage.RelationsTruncated = n > 1000
 		}
@@ -251,37 +229,12 @@ func loadConflictSuggestionsInTx(ctx context.Context, tx sqlTx, req ConflictSugg
 			return err
 		}
 		out.Coverage.SlotBindingsTruncated = anchorCut || candidateCut
+		matcher := conflictClaimMatcher{statement: p.StatementText, terms: terms, object: obj, objectOK: objectOK, slots: slots, slotBasis: out.Coverage.SlotBasis, relations: relations}
 		scores := map[string]int{}
 		for _, c := range candidates {
-			score := 0
-			if objectOK && sameConflictObject(obj, c.SourceIdentity) {
-				c.Matches = append(c.Matches, ConflictMatch{Kind: "same_external_object", Basis: obj})
-				score += 100
-			}
-			for _, key := range membership[c.CanonicalID] {
-				if slots[key] {
-					c.Matches = append(c.Matches, ConflictMatch{Kind: "same_declared_slot", Basis: map[string]string{"lineage_key": key, "input_basis": out.Coverage.SlotBasis}})
-					score += 200
-				}
-			}
-			for _, e := range relations[c.CanonicalID] {
-				c.Matches = append(c.Matches, ConflictMatch{Kind: "existing_direct_relation", Edge: &e})
-				score += 300
-			}
-			ct, cut := conflictTerms(c.Statement)
+			score, cut := matcher.match(&c, membership[c.CanonicalID])
 			if cut {
 				out.Coverage.LexicalCandidatesTruncated++
-			}
-			shared := []string{}
-			for term := range terms {
-				if ct[term] {
-					shared = append(shared, term)
-				}
-			}
-			slices.Sort(shared)
-			if n := conflictSharedCount(p.StatementText, terms, ct); n >= 2 {
-				c.Matches = append(c.Matches, ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared, CountedTerms: n})
-				score += min(n, 20)
 			}
 			if len(c.Matches) > 0 {
 				out.Suggestions = append(out.Suggestions, c)
@@ -329,6 +282,91 @@ func sameConflictObject(a, b map[string]string) bool {
 	}
 	return true
 }
+
+// loadConflictRelations reads up to 1000 direct contradicts/supersedes edges
+// of anchor, keyed by the other endpoint, and returns the number of edges read
+// (at most 1001) so callers can report truncation.
+func loadConflictRelations(ctx context.Context, tx sqlTx, anchor string) (map[string][]ConflictSuggestionEdge, int, error) {
+	relations := map[string][]ConflictSuggestionEdge{}
+	if anchor == "" {
+		return relations, 0, nil
+	}
+	rows, err := tx.query(ctx, `SELECT canonical_edge_id,from_node_id,to_node_id,relation,provenance FROM canonical_graph_edges WHERE (from_node_id=$1 OR to_node_id=$1) AND relation IN ('contradicts','supersedes') ORDER BY canonical_edge_id LIMIT 1001`, anchor)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var e ConflictSuggestionEdge
+		if err := rows.Scan(&e.ID, &e.From, &e.To, &e.Relation, &e.Provenance); err != nil {
+			return nil, 0, err
+		}
+		n++
+		if n <= 1000 {
+			other := e.From
+			if other == anchor {
+				other = e.To
+			}
+			relations[other] = append(relations[other], e)
+		}
+	}
+	return relations, n, rows.Err()
+}
+
+// conflictClaimMatcher holds what one proposal is matched against.
+type conflictClaimMatcher struct {
+	statement string
+	terms     map[string]bool
+	object    map[string]string
+	objectOK  bool
+	slots     map[string]bool
+	slotBasis string
+	relations map[string][]ConflictSuggestionEdge
+}
+
+// match appends every matching basis of an admitted claim to c.Matches and
+// returns its ranking score and whether the claim's vocabulary was capped.
+func (m conflictClaimMatcher) match(c *ConflictSuggestion, membership []string) (int, bool) {
+	score := 0
+	if m.objectOK && sameConflictObject(m.object, c.SourceIdentity) {
+		c.Matches = append(c.Matches, ConflictMatch{Kind: "same_external_object", Basis: m.object})
+		score += 100
+	}
+	for _, key := range membership {
+		if m.slots[key] {
+			c.Matches = append(c.Matches, ConflictMatch{Kind: "same_declared_slot", Basis: map[string]string{"lineage_key": key, "input_basis": m.slotBasis}})
+			score += 200
+		}
+	}
+	for _, e := range m.relations[c.CanonicalID] {
+		c.Matches = append(c.Matches, ConflictMatch{Kind: "existing_direct_relation", Edge: &e})
+		score += 300
+	}
+	lexical, ok, cut := conflictLexicalMatch(m.statement, m.terms, c.Statement)
+	if ok {
+		c.Matches = append(c.Matches, lexical)
+		score += min(lexical.CountedTerms, 20)
+	}
+	return score, cut
+}
+
+// conflictLexicalMatch applies the Go lexical rule to one candidate statement.
+// It reports whether the candidate meets the two-counted-term threshold and
+// whether the candidate's own vocabulary exceeded the 256-term cap.
+func conflictLexicalMatch(statement string, terms map[string]bool, candidate string) (ConflictMatch, bool, bool) {
+	ct, cut := conflictTerms(candidate)
+	shared := []string{}
+	for term := range terms {
+		if ct[term] {
+			shared = append(shared, term)
+		}
+	}
+	slices.Sort(shared)
+	n := conflictSharedCount(statement, terms, ct)
+	return ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared, CountedTerms: n}, n >= 2, cut
+}
+
 func conflictTerms(text string) (map[string]bool, bool) {
 	terms := map[string]bool{}
 	cut := false

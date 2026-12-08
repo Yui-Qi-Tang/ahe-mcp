@@ -688,6 +688,7 @@ func newServer(core ingestionCore) *Server {
 func (s *Server) Tools() []ToolDefinition {
 	return []ToolDefinition{
 		{Name: ToolSuggestIntakeConflicts, Description: SuggestIntakeConflictsDescription, Write: false},
+		{Name: ToolListIntakeConflictCandidates, Description: ListIntakeConflictCandidatesDescription, Write: false},
 		{Name: ToolGetSourceClaimReview, Description: GetSourceClaimReviewDescription, Write: false},
 		{Name: ToolAdmitReviewedSourceClaim, Description: AdmitReviewedSourceClaimDescription, Write: true},
 		{Name: ToolRecordReviewedSourceClaimDisposition, Description: RecordReviewedSourceClaimDispositionDescription, Write: true},
@@ -895,6 +896,8 @@ func (s *Server) CallTool(ctx context.Context, name string, payload []byte) ([]b
 	switch name {
 	case ToolSuggestIntakeConflicts:
 		return s.suggestIntakeConflicts(ctx, payload)
+	case ToolListIntakeConflictCandidates:
+		return s.listIntakeConflictCandidates(ctx, payload)
 	case ToolSubmitManualEvidence:
 		var req SubmitManualEvidenceRequest
 		if err := decodeStrict(payload, &req); err != nil {
