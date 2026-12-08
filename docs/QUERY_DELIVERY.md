@@ -88,6 +88,9 @@ count and overlapping bigrams of one word count once). Each target selects claim
 object and same slot, plus direct-relation endpoints) and returns at most 20
 candidates. Complete
 ancestry limits remain in force, with at most 65 advisory targets permitted.
+A truncated lexical route can be read to its end with the intake tool
+`list_intake_conflict_candidates` on the target's occurrence; the advisory
+itself does not page or point to it.
 
 Each target also carries `pending_suggestions` and `pending_coverage`: other
 pending statement proposals from successful source extraction, selected by

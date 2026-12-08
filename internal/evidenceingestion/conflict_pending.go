@@ -70,52 +70,21 @@ func loadPendingConflictSuggestions(ctx context.Context, tx sqlTx, occurrenceID,
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
-	rows, err := tx.query(ctx, pendingConflictLoadSQL, occurrenceID, ids)
+	candidates, err := loadPendingConflictCandidates(ctx, tx, occurrenceID, ids)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	scores := map[string]int{}
-	for rows.Next() {
-		var c PendingConflictSuggestion
-		var meta []byte
-		if err := rows.Scan(&c.ProposalOccurrenceID, &c.Statement, &c.SourceSnapshotID, &meta); err != nil {
-			return nil, err
-		}
-		var origin map[string]string
-		if err := json.Unmarshal(meta, &origin); err != nil {
-			return nil, err
-		}
-		c.SourceIdentity, _ = conflictObjectIdentity(origin)
-		c.Matches = []ConflictMatch{}
+	for _, c := range candidates {
 		coverage.ScannedProposals++
-		score := 0
-		if objectOK && sameConflictObject(obj, c.SourceIdentity) {
-			c.Matches = append(c.Matches, ConflictMatch{Kind: "same_external_object", Basis: obj})
-			score += 100
-		}
-		ct, cut := conflictTerms(c.Statement)
+		score, cut := matchPendingConflict(&c, statement, terms, obj, objectOK)
 		if cut {
 			coverage.LexicalCandidatesTruncated++
-		}
-		shared := []string{}
-		for term := range terms {
-			if ct[term] {
-				shared = append(shared, term)
-			}
-		}
-		slices.Sort(shared)
-		if n := conflictSharedCount(statement, terms, ct); n >= 2 {
-			c.Matches = append(c.Matches, ConflictMatch{Kind: "lexical_overlap", SharedTerms: shared, CountedTerms: n})
-			score += min(n, 20)
 		}
 		if len(c.Matches) > 0 {
 			out = append(out, c)
 			scores[c.ProposalOccurrenceID] = score
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	slices.SortFunc(out, func(a, b PendingConflictSuggestion) int {
 		if scores[a.ProposalOccurrenceID] != scores[b.ProposalOccurrenceID] {
@@ -130,4 +99,46 @@ func loadPendingConflictSuggestions(ctx context.Context, tx sqlTx, occurrenceID,
 	}
 	coverage.ReturnedProposals = len(out)
 	return out, nil
+}
+
+// matchPendingConflict appends every matching basis of a pending proposal to
+// c.Matches and returns its ranking score and whether its vocabulary was capped.
+func matchPendingConflict(c *PendingConflictSuggestion, statement string, terms map[string]bool, obj map[string]string, objectOK bool) (int, bool) {
+	score := 0
+	if objectOK && sameConflictObject(obj, c.SourceIdentity) {
+		c.Matches = append(c.Matches, ConflictMatch{Kind: "same_external_object", Basis: obj})
+		score += 100
+	}
+	lexical, ok, cut := conflictLexicalMatch(statement, terms, c.Statement)
+	if ok {
+		c.Matches = append(c.Matches, lexical)
+		score += min(lexical.CountedTerms, 20)
+	}
+	return score, cut
+}
+
+// loadPendingConflictCandidates loads the listed pending proposals that are
+// still pending statement proposals, ordered by occurrence ID, without matches.
+func loadPendingConflictCandidates(ctx context.Context, tx sqlTx, occurrenceID string, ids []string) ([]PendingConflictSuggestion, error) {
+	rows, err := tx.query(ctx, pendingConflictLoadSQL, occurrenceID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PendingConflictSuggestion{}
+	for rows.Next() {
+		var c PendingConflictSuggestion
+		var meta []byte
+		if err := rows.Scan(&c.ProposalOccurrenceID, &c.Statement, &c.SourceSnapshotID, &meta); err != nil {
+			return nil, err
+		}
+		var origin map[string]string
+		if err := json.Unmarshal(meta, &origin); err != nil {
+			return nil, err
+		}
+		c.SourceIdentity, _ = conflictObjectIdentity(origin)
+		c.Matches = []ConflictMatch{}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }

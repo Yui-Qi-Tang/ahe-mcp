@@ -30,6 +30,7 @@ func TestRuntimeProfileRequiresExplicitExactName(t *testing.T) {
 func TestAuthorizedBackendScopesBothInventoryAndCalls(t *testing.T) {
 	intake := []string{
 		evidenceingestionmcp.ToolSuggestIntakeConflicts,
+		evidenceingestionmcp.ToolListIntakeConflictCandidates,
 		evidenceingestionmcp.ToolSubmitManualEvidence,
 		evidenceingestionmcp.ToolSubmitTextSource,
 		evidenceingestionmcp.ToolSubmitExternalSource,
@@ -50,7 +51,7 @@ func TestAuthorizedBackendScopesBothInventoryAndCalls(t *testing.T) {
 	}{
 		{RuntimeProfileIntake, intake},
 		{RuntimeProfileLegacyReviewer, reviewer},
-		{RuntimeProfileLegacyOperator, append(toolNames(legacyIngestionTools()), evidenceingestionmcp.ToolSuggestIntakeConflicts)},
+		{RuntimeProfileLegacyOperator, append(toolNames(legacyIngestionTools()), evidenceingestionmcp.ToolSuggestIntakeConflicts, evidenceingestionmcp.ToolListIntakeConflictCandidates)},
 	} {
 		t.Run(string(tc.profile), func(t *testing.T) {
 			recorder, backend := authorizedFixture(t, tc.profile)

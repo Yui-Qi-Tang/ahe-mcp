@@ -306,7 +306,7 @@ omissions are not an empty search. A bundled getter failure yields no complete
 new review. See [delivery contracts](docs/QUERY_DELIVERY.md).
 For review types without this field, use the separately authorized
 `suggest_intake_conflicts` on each statement endpoint/parent origin occurrence.
-Selection is bounded (at most 1000 claims per match route, no pagination). Show the candidates,
+Selection is bounded (at most 1000 claims per match route); the lexical route can be read to its end, page by page, with the read-only `list_intake_conflict_candidates` (database order, matcher rejections only counted, each page reads current state). Show the candidates,
 an explicit empty result or the failure, with coverage and truncation limits;
 never report a failure as zero candidates. Whether to proceed after a failed or
 truncated check is the human's decision. The intake tool

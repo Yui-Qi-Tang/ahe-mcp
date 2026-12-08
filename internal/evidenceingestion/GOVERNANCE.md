@@ -374,3 +374,48 @@ the input proposal decides none of them.
 No suggestions is never proof of no conflict. Suggestions do not create any
 proposal, relation, admission, withdrawal, source assessment or supersession;
 an independent exact human review remains necessary for every relation decision.
+
+### Paged lexical candidates
+
+`list_intake_conflict_candidates` reads one route of the lexical selection to
+its end, one page per call, so a truncated `lexical_truncated` or
+`results_truncated` route can be read completely. It is a separate read-only
+tool in the same profiles as `suggest_intake_conflicts`, whose requests and
+replies, and the review-bundled `review-conflict-candidates/v2`, are unchanged.
+
+The request takes `proposal_occurrence_id`, `route` (`admitted_lexical` for
+admitted source/derived claims, `pending_lexical` for other pending source
+statement proposals), an optional `cursor` and `page_size` (1–1000, default
+100). The output contract is `intake-conflict-candidate-pages/v1`. Rows are the
+lexical route's rows with at least two shared countable terms, in the same
+database order (shared terms descending, then ID) and with the same SQL term
+split as the bounded route, but without the 1000-row cap. One statement reads
+`page_size + 1` rows after the cursor and counts the whole route (`total`).
+Each row then goes through the existing matcher; a row that fails the
+two-counted-term rule is counted in `dropped` and not listed, so
+`returned + dropped` is the number of rows the page processed. The encoded reply
+(the MCP tool response before transport wrapping) is kept within 1 MiB: when
+the next listed item would exceed it, the page ends early with `ended_by_size`
+true and `next_cursor` after the last processed row, so no row is repeated or
+skipped. Every page processes at least one row; a single item larger than the
+budget is returned alone. No statement byte limit in the domain layer rules
+this out, and an item also carries its matches' edge provenance. Each listed item has the same shape and
+`matches` as `suggestions` or `pending_suggestions`, including object, slot,
+relation and lexical bases; slot matches use recorded lineage membership only
+(no caller hint). Pages keep database order, not the suggestion score order.
+Object, slot and relation routes are not paged.
+
+`next_cursor` is an opaque encoding of the page's last row (shared count and ID)
+bound to the proposal occurrence and route; it is absent and `complete` is true
+on the last page. A cursor of another occurrence or route, or a malformed one,
+is rejected as invalid input. Each page runs in its own read-only
+repeatable-read transaction and returns `store_id` and `governance_revision`;
+pages are not one snapshot. An admitted claim's text is immutable, so its
+position never changes; a claim admitted during paging appears only if it sorts
+after the current position, and a pending proposal decided during paging leaves
+later pages. A changed `governance_revision` shows that state moved; whether to
+read again is the reviewer's decision. A proposal with fewer than two countable
+terms has an empty complete route. `lexical_input_truncated` is true on every
+page when the proposal has more than 256 distinct terms; the route then uses only
+the first 256, so claims sharing only later terms are not listed. Every page scans the whole table, so its
+time does not depend on its position; paging bounds the reply, not the work.

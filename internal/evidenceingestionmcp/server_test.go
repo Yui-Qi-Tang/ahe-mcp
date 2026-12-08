@@ -15,8 +15,8 @@ import (
 func TestToolsExposeIngestAndExtractorInputTools(t *testing.T) {
 	server := newServer(&fakeCore{})
 	tools := server.Tools()
-	if len(tools) != 44 {
-		t.Fatalf("len(Tools()) = %d, want 44", len(tools))
+	if len(tools) != 45 {
+		t.Fatalf("len(Tools()) = %d, want 45", len(tools))
 	}
 	got := map[string]bool{}
 	for _, tool := range tools {
@@ -26,6 +26,9 @@ func TestToolsExposeIngestAndExtractorInputTools(t *testing.T) {
 		if !got[name] {
 			t.Fatalf("tool %s missing or not write-enabled: %+v", name, tools)
 		}
+	}
+	if write, ok := got[ToolListIntakeConflictCandidates]; !ok || write {
+		t.Fatalf("tool %s missing or write-enabled: %+v", ToolListIntakeConflictCandidates, tools)
 	}
 	if got[ToolGetExtractorInput] {
 		t.Fatalf("tool %s is write-enabled: %+v", ToolGetExtractorInput, tools)

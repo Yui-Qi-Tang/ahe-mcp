@@ -12,6 +12,18 @@ Every entry that changes a field, enum value, default or precondition a
 consumer parses or relies on must be listed here, with the old and new value
 and what a consumer has to do.
 
+- Paged lexical candidates (#39, no migration; schema stays 67, role policy
+  v13): new read-only intake tool `list_intake_conflict_candidates`
+  (`intake-conflict-candidate-pages/v1`) lists the lexical route of
+  `suggest_intake_conflicts` (`admitted_lexical` or `pending_lexical`) page by
+  page in database order with an opaque `next_cursor`, `page_size` 1–1000
+  (default 100), `total`, `returned`, `dropped`, `complete`, `ended_by_size`
+  and `lexical_input_truncated`. A page ends early (`ended_by_size`) to keep the
+  encoded reply within 1 MiB and always processes at least one row. The
+  `intake` and `legacy-operator` profiles list one more tool (the internal ingestion
+  registry has 45 tools, was 44); a client that pins the intake tool list must
+  add it. `suggest_intake_conflicts` and `review-conflict-candidates/v2` replies
+  are byte-identical to before.
 - Lineage review candidates (#29, no migration; schema stays 67, role policy
   v13): `get_initial_lineage_registration_review` and `get_supersession_review`
   now return the outer `conflict_candidates` advisory

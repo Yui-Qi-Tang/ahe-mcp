@@ -571,7 +571,8 @@ connectors and extractors. The current MCP boundary consists of:
 
 - `ahe-ingest-mcp` with `AHE_RUNTIME_PROFILE=intake`, exposing only
   `submit_manual_evidence`, `submit_text_source`, `submit_external_source`,
-  `get_extractor_input`, `submit_extractor_output` and `suggest_intake_conflicts`;
+  `get_extractor_input`, `submit_extractor_output`, `suggest_intake_conflicts`
+  and `list_intake_conflict_candidates`;
 - `ahe-query-mcp` for read-only proposal review and evidence queries;
 - a separately controlled `source-claim-reviewer` process for exact source review
   and admit/reject/audit_only, never shared with the intake client's credentials;
@@ -579,7 +580,7 @@ connectors and extractors. The current MCP boundary consists of:
 
 Intake writes source/extraction/pending-proposal state; it is not read-only and
 cannot admit, reject, activate, run collectors or mutate canonical evidence.
-The internal 43-tool registry is not the current executable's exposed
+The internal 45-tool registry is not the current executable's exposed
 capability set. Setting `legacy-reviewer` or `legacy-operator` causes startup
 rejection, even though those profiles and typed workflow implementations exist
 internally. The reviewer profile exposes only `get_source_claim_review`,
@@ -999,4 +1000,6 @@ verify every existing runtime role: each gains only SELECT on the receipt table.
 Provision the contradiction writer separately. Migration 59 preserves legacy
 pair-v1 IDs and decisions; rollback refuses populated native review receipts.
 Intake adds the read-only `suggest_intake_conflicts` tool without new write grants.
+It also exposes the read-only `list_intake_conflict_candidates` (paged lexical
+route, no migration, no role-policy change); it reads the same tables.
 Its optional six-field `basis` is a caller-declared slot hint, not a new binding.

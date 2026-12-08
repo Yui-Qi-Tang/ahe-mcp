@@ -99,6 +99,7 @@ func TestIntegrationStdioMCPIngestAdmitAndQueryRoundTrip(t *testing.T) {
 		evidenceingestionmcp.ToolRunExpiredGitRepositoryExtractionWorkMaintenanceTick,
 		evidenceingestionmcp.ToolSubmitExternalSource,
 		evidenceingestionmcp.ToolSuggestIntakeConflicts,
+		evidenceingestionmcp.ToolListIntakeConflictCandidates,
 		evidenceingestionmcp.ToolGetSourceClaimReview,
 		evidenceingestionmcp.ToolAdmitReviewedSourceClaim,
 		evidenceingestionmcp.ToolRecordReviewedSourceClaimDisposition,
